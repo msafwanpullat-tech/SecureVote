@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OTP Debug Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 { color: #333; }
+        h2 { color: #0066cc; margin-top: 0; }
+        .debug-section {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: #f9f9f9;
+        }
+        input {
+            width: 100%;
+            max-width: 360px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            background: rgba(255,255,255,0.08);
+            color: #111827;
+            transition: all 0.2s ease-in-out;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: rgba(102, 126, 234, 0.8);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+            background: rgba(255,255,255,0.16);
+        }
+        button {
+            background: #0066cc;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+            font-size: 14px;
+        }
+        button:hover { background: #0052a3; }
+        button.secondary {
+            background: #666;
+        }
+        button.secondary:hover { background: #555; }
+        .response {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .warning { color: orange; font-weight: bold; }
+        .info { color: #0066cc; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 OTP Debug Tool</h1>
+        <p>Use this tool to debug the OTP verification issue step by step.</p>
+
+        <div class="debug-section">
+            <h2>Step 1: Check Stored OTP</h2>
+            <p>Enter the email you used for registration:</p>
+            <input type="email" id="checkEmail" placeholder="alice.test@gmail.com" value="alice.test@gmail.com">
+            <br>
+            <button onclick="checkStoredOTP()">🔍 Check Stored OTP</button>
+            <div id="checkResponse" class="response"></div>
+        </div>
+
+        <div class="debug-section">
+            <h2>Step 2: Test OTP Matching Logic</h2>
+            <p>Test what happens when you submit the OTP:</p>
+            <input type="email" id="testEmail" placeholder="alice.test@gmail.com" value="alice.test@gmail.com">
+            <input type="text" id="testOTP" placeholder="567890" value="">
+            <br>
+            <button onclick="testOTPMatch()">🧪 Test Match Logic</button>
+            <button class="secondary" onclick="copyStoredOTP()">📋 Copy Stored OTP</button>
+            <div id="testResponse" class="response"></div>
+        </div>
+
+        <div class="debug-section">
+            <h2>Step 3: Actual Verification</h2>
+            <p>Try to verify with the OTP:</p>
+            <input type="email" id="verifyEmail" placeholder="alice.test@gmail.com" value="alice.test@gmail.com">
+            <input type="text" id="verifyOTP" placeholder="567890" value="">
+            <br>
+            <button onclick="actualVerify()">✓ Verify OTP</button>
+            <div id="verifyResponse" class="response"></div>
+        </div>
+
+        <div class="debug-section">
+            <h2>📋 Checklist</h2>
+            <ul>
+                <li>✓ Check Stored OTP - See what OTP is stored in backend</li>
+                <li>✓ Test Match Logic - See detailed comparison (byte-by-byte)</li>
+                <li>✓ Actual Verification - Try the real verification endpoint</li>
+            </ul>
+            <p style="color: #666; font-size: 12px;">
+                <strong>Tip:</strong> If Test Match Logic shows "match_result": true but verification still fails,
+                there may be an issue with how the data is being sent to the server.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+
+        async function checkStoredOTP() {
+            const email = document.getElementById('checkEmail').value;
+            if (!email) {
+                document.getElementById('checkResponse').innerHTML = '<span class="error">❌ Please enter email</span>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/debug/otp/${encodeURIComponent(email)}`);
+                const data = await response.json();
+                
+                let html = '';
+                if (response.ok) {
+                    html += `<span class="success">✓ Found stored OTP:</span>\n`;
+                    html += JSON.stringify(data, null, 2);
+                    // Store for copy
+                    window.lastStoredOTP = data.otp;
+                } else {
+                    html += `<span class="error">❌ ${data.error}</span>\n`;
+                    html += JSON.stringify(data, null, 2);
+                }
+                document.getElementById('checkResponse').innerHTML = html;
+            } catch (e) {
+                document.getElementById('checkResponse').innerHTML = `<span class="error">❌ Error: ${e.message}</span>`;
+            }
+        }
+
+        async function testOTPMatch() {
+            const email = document.getElementById('testEmail').value;
+            const otp = document.getElementById('testOTP').value;
+
+            if (!email || !otp) {
+                document.getElementById('testResponse').innerHTML = '<span class="error">❌ Please enter email and OTP</span>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/debug/test-otp-match`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp }),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                let html = '';
+                if (data.match_result) {
+                    html += `<span class="success">✓ OTP values MATCH!</span>\n`;
+                } else {
+                    html += `<span class="error">✗ OTP values DON'T MATCH</span>\n`;
+                    html += `<span class="warning">Stored: "${data.stored_otp}" (${data.stored_len} chars)</span>\n`;
+                    html += `<span class="warning">Received: "${data.received_otp}" (${data.received_len} chars)</span>\n`;
+                }
+                html += '\n' + JSON.stringify(data, null, 2);
+                document.getElementById('testResponse').innerHTML = html;
+            } catch (e) {
+                document.getElementById('testResponse').innerHTML = `<span class="error">❌ Error: ${e.message}</span>`;
+            }
+        }
+
+        function copyStoredOTP() {
+            if (!window.lastStoredOTP) {
+                alert('First click "Check Stored OTP" to get the OTP');
+                return;
+            }
+            navigator.clipboard.writeText(window.lastStoredOTP).then(() => {
+                document.getElementById('testOTP').value = window.lastStoredOTP;
+                document.getElementById('verifyOTP').value = window.lastStoredOTP;
+                alert('✓ OTP copied to clipboard and filled in fields');
+            });
+        }
+
+        async function actualVerify() {
+            const email = document.getElementById('verifyEmail').value;
+            const otp = document.getElementById('verifyOTP').value;
+
+            if (!email || !otp) {
+                document.getElementById('verifyResponse').innerHTML = '<span class="error">❌ Please enter email and OTP</span>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/voter/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp }),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                let html = '';
+                if (response.ok) {
+                    html += `<span class="success">✓ OTP Verified Successfully!</span>\n`;
+                    html += `<span class="info">Voter ID: ${data.voter_id}</span>\n`;
+                } else {
+                    html += `<span class="error">✗ Verification Failed: ${data.message}</span>\n`;
+                }
+                html += '\n' + JSON.stringify(data, null, 2);
+                document.getElementById('verifyResponse').innerHTML = html;
+            } catch (e) {
+                document.getElementById('verifyResponse').innerHTML = `<span class="error">❌ Error: ${e.message}</span>`;
+            }
+        }
+
+        // Auto-check OTP when page loads
+        window.onload = () => {
+            checkStoredOTP();
+        };
+    </script>
+</body>
+</html>

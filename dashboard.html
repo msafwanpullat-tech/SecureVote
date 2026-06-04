@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voter Dashboard</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main class="landing">
+      <section class="card" aria-labelledby="dashboard-title">
+        <div class="dashboard-logo site-logo">
+          <div class="site-logo-icon small" aria-hidden="true">
+            <img src="static/images/logo.png" alt="SecureVote logo" class="site-logo-img" />
+          </div>
+          <div class="site-logo-text">SecureVote</div>
+        </div>
+        <h2 id="dashboard-title">Voter Dashboard</h2>
+
+        <p class="subtitle" id="welcome">Welcome</p>
+        <p>Election Status: <strong>OPEN</strong></p>
+
+        <div class="actions" style="margin-top:18px">
+          <a class="btn btn-primary" href="vote.html">Cast Vote</a>
+          <a class="btn btn-secondary" href="result.html">View Results</a>
+        </div>
+
+        <p style="margin-top:16px"><a id="logout" href="#">Logout</a></p>
+      </section>
+    </main>
+
+    <script>
+      (function(){
+        var welcome = document.getElementById('welcome');
+        var user = null;
+        try{ user = localStorage.getItem('ovms_user'); }catch(e){}
+        if(user){ welcome.textContent = 'Welcome, ' + user; }
+        else { welcome.textContent = 'Welcome, voter'; }
+
+        var logout = document.getElementById('logout');
+        logout.addEventListener('click', function(e){
+          e.preventDefault();
+          try{ localStorage.removeItem('ovms_user'); localStorage.removeItem('ovms_pending_otp'); }catch(e){}
+          window.location.href = 'index.html';
+        });
+      })();
+    </script>
+  </body>
+</html>
+

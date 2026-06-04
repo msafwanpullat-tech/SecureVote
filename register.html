@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureVote - Voter Registration</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <main class="landing">
+      <section class="card" aria-labelledby="reg-title">
+        <h2 id="reg-title">Voter Registration</h2>
+
+        <form id="reg-form" novalidate>
+          <div class="form-field">
+            <label for="first-name" class="sr-only">First Name</label>
+            <input id="first-name" name="firstName" type="text" placeholder="First Name" required />
+          </div>
+
+          <div class="form-field">
+            <label for="last-name" class="sr-only">Last Name</label>
+            <input id="last-name" name="lastName" type="text" placeholder="Last Name" required />
+          </div>
+
+          <div class="form-field">
+            <label for="reg-email" class="sr-only">Email</label>
+            <input id="reg-email" name="email" type="email" inputmode="email" placeholder="Email (type 'gmail' to auto-append)" required />
+          </div>
+
+          <div class="form-field">
+            <label for="age" class="sr-only">Age</label>
+            <input id="age" name="age" type="number" min="0" placeholder="Age" required />
+          </div>
+
+          <div class="form-field">
+            <label for="address" class="sr-only">Physical Address</label>
+            <textarea id="address" name="address" placeholder="Physical Address (street, city, state, postal code)" rows="3" required></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-pass" class="sr-only">Set Password</label>
+            <input id="reg-pass" name="password" type="password" placeholder="Set Password" required />
+            <p class="form-note" style="margin-top:4px;font-size:11px;color:#666">At least 12 characters, 1 uppercase, 1 lowercase, 1 digit, 1 special character (@!#$%^&*)</p>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-pass2" class="sr-only">Confirm Password</label>
+            <input id="reg-pass2" name="password2" type="password" placeholder="Confirm Password" required />
+          </div>
+
+          <p class="error" id="reg-error" aria-live="polite"></p>
+
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <button id="review-btn" type="button" class="btn btn-secondary">Review Address</button>
+            <button id="submit-btn" type="submit" class="btn btn-primary">Register</button>
+            <a class="btn btn-secondary" href="voter_login.html">Back to Login</a>
+          </div>
+        </form>
+
+        <div id="review-card" style="display:none;margin-top:14px;text-align:left;border:1px solid #eef2ff;padding:12px;border-radius:10px;background:#fbfbff">
+          <strong>Review Registration</strong>
+          <p id="review-name" style="margin:8px 0 4px 0"></p>
+          <p id="review-email" style="margin:4px 0"></p>
+          <p id="review-age" style="margin:4px 0"></p>
+          <p id="review-address" style="margin:4px 0;white-space:pre-wrap"></p>
+        </div>
+
+      </section>
+    </main>
+
+    <script>
+      function validatePassword(pwd){
+        var hasUpper = /[A-Z]/.test(pwd);
+        var hasLower = /[a-z]/.test(pwd);
+        var hasDigit = /[0-9]/.test(pwd);
+        var hasSpecial = /[@!#$%^&*]/.test(pwd);
+        var hasLength = pwd.length >= 12;
+        return { hasUpper: hasUpper, hasLower: hasLower, hasDigit: hasDigit, hasSpecial: hasSpecial, hasLength: hasLength, isValid: hasUpper && hasLower && hasDigit && hasSpecial && hasLength };
+      }
+      (function(){
+        var form = document.getElementById('reg-form');
+        var first = document.getElementById('first-name');
+        var last = document.getElementById('last-name');
+        var email = document.getElementById('reg-email');
+        var age = document.getElementById('age');
+        var addr = document.getElementById('address');
+        var pass = document.getElementById('reg-pass');
+        var pass2 = document.getElementById('reg-pass2');
+        var err = document.getElementById('reg-error');
+        var reviewBtn = document.getElementById('review-btn');
+        var reviewCard = document.getElementById('review-card');
+        var reviewName = document.getElementById('review-name');
+        var reviewEmail = document.getElementById('review-email');
+        var reviewAge = document.getElementById('review-age');
+        var reviewAddress = document.getElementById('review-address');
+
+        function ensureGmailDomain(value){
+          if(!value) return value;
+          var v = value.trim();
+          if(!/gmail/i.test(v)) return v;
+          if(/@gmail(\.com)?/i.test(v)) return v;
+          var cleaned = v.replace(/\s+/g,'');
+          if(/@/.test(cleaned)) return cleaned;
+          if(cleaned.toLowerCase().endsWith('gmail')){
+            var username = cleaned.slice(0, -5) || 'user';
+            return username + '@gmail.com';
+          }
+          return cleaned + '@gmail.com';
+        }
+
+        email.addEventListener('blur', function(){
+          var corrected = ensureGmailDomain(email.value);
+          if(corrected !== email.value) email.value = corrected;
+        });
+
+        reviewBtn.addEventListener('click', function(){
+          err.textContent = '';
+          if(!first.value || !last.value || !email.value || !age.value || !addr.value){
+            err.textContent = 'Please fill in name, email, age and address before reviewing.';
+            return;
+          }
+          reviewName.textContent = 'Name: ' + (first.value.trim() + ' ' + last.value.trim());
+          reviewEmail.textContent = 'Email: ' + email.value.trim();
+          reviewAge.textContent = 'Age: ' + age.value.trim();
+          reviewAddress.textContent = 'Address: ' + addr.value.trim();
+          reviewCard.style.display = 'block';
+          reviewCard.scrollIntoView({behavior: 'smooth', block: 'center'});
+        });
+
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          err.textContent = '';
+          var a = parseInt(age.value,10);
+          if(Number.isNaN(a)){
+            err.textContent = 'Please enter a valid age.'; age.focus(); return;
+          }
+          if(a < 18){ err.textContent = 'You must be 18 or older to register.'; age.focus(); return; }
+          var pwdCheck = validatePassword(pass.value);
+          if(!pwdCheck.isValid){
+            var msg = 'Password must include: ';
+            if(!pwdCheck.hasLength) msg += '12+ characters, ';
+            if(!pwdCheck.hasUpper) msg += '1 uppercase, ';
+            if(!pwdCheck.hasLower) msg += '1 lowercase, ';
+            if(!pwdCheck.hasDigit) msg += '1 digit, ';
+            if(!pwdCheck.hasSpecial) msg += '1 special char (@!#$%^&*), ';
+            err.textContent = msg.replace(/, $/, '.');
+            pass.focus();
+            return;
+          }
+          if(pass.value !== pass2.value){ err.textContent = "Password doesn't match."; pass2.focus(); return; }
+          var val = email.value.trim();
+          if(/gmail/i.test(val) && !/@gmail(\.com)?/i.test(val)){
+            email.value = ensureGmailDomain(val);
+            val = email.value.trim();
+          }
+          var pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if(!pattern.test(val)){ err.textContent = 'Please enter a valid email address.'; email.focus(); return; }
+
+          // Send registration to backend
+          registerVoter(first.value.trim(), last.value.trim(), val, a, addr.value.trim(), pass.value);
+        });
+
+        async function registerVoter(firstName, lastName, email, age, address, password) {
+          err.textContent = 'Processing registration...';
+          console.log('Registration attempt:', { firstName, lastName, email, age, address });
+          console.log('API endpoint:', API_ENDPOINTS.VOTER_REGISTER);
+          
+          const result = await apiCall(API_ENDPOINTS.VOTER_REGISTER, 'POST', {
+            first_name: firstName,
+            last_name: lastName,
+            email: email,
+            age: age,
+            address: address,
+            password: password
+          });
+
+          console.log('Registration result:', result);
+
+          if (result.success) {
+            // Save registration email for OTP verification
+            try { 
+              localStorage.setItem('ovms_registration_email', email); 
+            } catch(_) { }
+            err.style.color = '#28a745';
+            err.textContent = 'OTP sent to your email! Redirecting...';
+            setTimeout(() => {
+              window.location.href = 'otp.html';
+            }, 2000);
+          } else {
+            err.style.color = '#dc3545';
+            err.textContent = result.data?.message || 'Registration failed. Please try again.';
+            console.error('Registration failed:', result.data?.message, result);
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

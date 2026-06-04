@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureVote - Email Verification</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <main class="landing">
+      <section class="card" aria-labelledby="otp-title">
+        <h2 id="otp-title">Email Verification</h2>
+        <p class="form-note">Check your inbox for the OTP. After verification your voter ID/code will also be emailed.</p>
+        <!-- info about sent OTP removed for cleaner layout -->
+        
+        <form id="otp-form" novalidate>
+          <div class="form-field">
+            <label for="otp-input" class="sr-only">Enter OTP</label>
+            <input id="otp-input" name="otp" inputmode="numeric" pattern="[0-9]{6}" placeholder="Enter 6-digit OTP" maxlength="6" required />
+          </div>
+
+          <p class="error" id="otp-error" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Verify OTP</button>
+            <button id="resend-btn" type="button" class="btn btn-secondary">Resend OTP</button>
+          </div>
+        </form>
+
+        <!-- expiration note removed for simplicity -->
+      </section>
+    </main>
+
+    <script>
+      (function(){
+        // info paragraph has been removed; only errorEl needed
+        var errorEl = document.getElementById('otp-error');
+        var form = document.getElementById('otp-form');
+        var otpInput = document.getElementById('otp-input');
+        var resend = document.getElementById('resend-btn');
+        var email = localStorage.getItem('ovms_registration_email');
+
+        if (!email) {
+          errorEl.textContent = 'Email not found. Please register again.';
+          form.style.display = 'none';
+          return;
+        }
+
+        // no info element to update; keeping page minimal
+
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          errorEl.textContent = '';
+
+          var otp = otpInput.value.trim();
+
+          if (!otp || otp.length !== 6) {
+            errorEl.textContent = 'Please enter a valid 6-digit OTP';
+            return;
+          }
+
+          verifyOTP(email, otp);
+        });
+
+        resend.addEventListener('click', function() {
+          errorEl.textContent = '';
+          errorEl.style.color = '#0066cc';
+          errorEl.textContent = 'Resending OTP...';
+          
+          // Need to call registration endpoint again to resend OTP
+          // For now, show message
+          errorEl.style.color = '#dc3545';
+          errorEl.textContent = 'Contact admin to resend OTP to your email';
+        });
+
+        async function verifyOTP(email, otp) {
+          errorEl.textContent = 'Verifying OTP...';
+          
+          const result = await apiCall(API_ENDPOINTS.VERIFY_OTP, 'POST', {
+            email: email,
+            otp: otp
+          });
+
+          if (result.success) {
+            errorEl.style.color = '#28a745';
+            let message = 'Email verified! Registration complete.';
+            if(result.data && result.data.voter_code){
+                message += ' Your voter ID is ' + result.data.voter_code + '.';
+            }
+            message += ' Redirecting...';
+            errorEl.textContent = message;
+            localStorage.removeItem('ovms_registration_email');
+            setTimeout(() => {
+              window.location.href = 'voter_login.html';
+            }, 3000);
+          } else {
+            errorEl.style.color = '#dc3545';
+            errorEl.textContent = result.data?.message || 'OTP verification failed';
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
+

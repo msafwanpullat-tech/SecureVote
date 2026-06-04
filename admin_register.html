@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Register</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <main class="landing">
+      <section class="card" aria-labelledby="admin-reg-title">
+        <h2 id="admin-reg-title">Admin Registration</h2>
+        <p class="form-note" style="font-size:11px;color:#666">
+          <strong>Dev note:</strong> Open this page via <code>http://localhost:5000/admin_register.html</code> (backend server), not file://.  Use browser DevTools console/network to inspect requests/OTP.
+        </p>
+
+        <form id="admin-reg-form" novalidate>
+          <div class="form-field">
+            <label for="reg-name" class="sr-only">Full Name</label>
+            <input id="reg-name" name="fullName" type="text" placeholder="Full Name" required />
+          </div>
+
+          <div class="form-field">
+            <label for="reg-email" class="sr-only">Email</label>
+            <input id="reg-email" name="email" type="email" placeholder="Admin Email (type 'gmail' to auto-append)" required />
+          </div>
+
+          <div class="form-field">
+            <label for="reg-age" class="sr-only">Age</label>
+            <input id="reg-age" name="age" type="number" min="0" placeholder="Age" required />
+          </div>
+
+          <div class="form-field">
+            <label for="reg-pass" class="sr-only">Password</label>
+            <input id="reg-pass" name="password" type="password" placeholder="Password" required />
+            <p class="form-note" style="margin-top:4px;font-size:11px;color:#666">At least 12 characters, 1 uppercase, 1 lowercase, 1 digit, 1 special character (@!#$%^&*)</p>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-pass2" class="sr-only">Confirm Password</label>
+            <input id="reg-pass2" name="password2" type="password" placeholder="Confirm Password" required />
+          </div>
+
+          <p class="error" id="reg-error" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Register</button>
+            <a class="btn btn-secondary" href="admin_login.html">Back to Login</a>
+          </div>
+        </form>
+
+      </section>
+    </main>
+
+    <script>
+      function validatePassword(pwd){
+        var hasUpper = /[A-Z]/.test(pwd);
+        var hasLower = /[a-z]/.test(pwd);
+        var hasDigit = /[0-9]/.test(pwd);
+        var hasSpecial = /[@!#$%^&*]/.test(pwd);
+        var hasLength = pwd.length >= 12;
+        return { hasUpper: hasUpper, hasLower: hasLower, hasDigit: hasDigit, hasSpecial: hasSpecial, hasLength: hasLength, isValid: hasUpper && hasLower && hasDigit && hasSpecial && hasLength };
+      }
+      (function(){
+        var form = document.getElementById('admin-reg-form');
+        var nameEl = document.getElementById('reg-name');
+        var email = document.getElementById('reg-email');
+        var ageEl = document.getElementById('reg-age');
+        var pass = document.getElementById('reg-pass');
+        var pass2 = document.getElementById('reg-pass2');
+        var err = document.getElementById('reg-error');
+
+        function ensureGmailDomain(value){
+          if(!value) return value;
+          var v = value.trim();
+          if(!/gmail/i.test(v)) return v;
+          if(/@gmail(\.com)?/i.test(v)) return v;
+          var cleaned = v.replace(/\s+/g,'');
+          if(/@/.test(cleaned)) return cleaned;
+          if(cleaned.toLowerCase().endsWith('gmail')){
+            var username = cleaned.slice(0, -5) || 'admin';
+            return username + '@gmail.com';
+          }
+          return cleaned + '@gmail.com';
+        }
+
+        email.addEventListener('blur', function(){
+          var corrected = ensureGmailDomain(email.value);
+          if(corrected !== email.value) email.value = corrected;
+        });
+
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          err.textContent = '';
+          err.style.color = '#dc3545';  // Reset to red for error messages
+          // basic checks
+          if(!nameEl.value.trim()){ err.textContent = 'Please enter full name.'; nameEl.focus(); return; }
+          var a = parseInt(ageEl.value,10);
+          if(Number.isNaN(a)){ err.textContent = 'Please enter a valid age.'; ageEl.focus(); return; }
+          if(a < 18){ err.textContent = 'Admin must be 18 or older to register.'; ageEl.focus(); return; }
+          
+          var pwdCheck = validatePassword(pass.value);
+          if(!pwdCheck.isValid){
+            var msg = 'Password must include: ';
+            if(!pwdCheck.hasLength) msg += '12+ characters, ';
+            if(!pwdCheck.hasUpper) msg += '1 uppercase, ';
+            if(!pwdCheck.hasLower) msg += '1 lowercase, ';
+            if(!pwdCheck.hasDigit) msg += '1 digit, ';
+            if(!pwdCheck.hasSpecial) msg += '1 special char (@!#$%^&*), ';
+            err.textContent = msg.replace(/, $/, '.');
+            pass.focus();
+            return;
+          }
+          if(pass.value !== pass2.value){ err.textContent = 'Passwords do not match.'; pass2.focus(); return; }
+
+          var val = email.value.trim();
+          if(/gmail/i.test(val) && !/@gmail(\.com)?/i.test(val)){
+            email.value = ensureGmailDomain(val);
+            val = email.value.trim();
+          }
+          var pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if(!pattern.test(val)){ err.textContent = 'Please enter a valid admin email.'; email.focus(); return; }
+
+          // Send registration to backend API
+          registerAdmin(nameEl.value.trim(), val, a, pass.value);
+        });
+
+        async function registerAdmin(fullName, email, age, password) {
+          err.textContent = 'Processing admin registration...';
+          console.log('Admin registration attempt:', { fullName, email, age });
+          console.log('API endpoint:', API_ENDPOINTS.ADMIN_REGISTER);
+          
+          const result = await apiCall(API_ENDPOINTS.ADMIN_REGISTER, 'POST', {
+            fullName: fullName,
+            email: email,
+            age: age,
+            password: password
+          });
+
+          console.log('Admin registration result:', result);
+
+          if (result.success) {
+            // Save registration email for OTP verification
+            try { 
+              localStorage.setItem('ovms_registration_email', email); 
+              localStorage.setItem('ovms_admin_age', age);
+            } catch(_) { }
+            err.style.color = '#28a745';
+            // show OTP on screen for development convenience
+            let infoMsg = 'OTP sent to your email!';
+            if (result.data && result.data.otp) {
+              infoMsg += ' (dev OTP: ' + result.data.otp + ')';
+            }
+            infoMsg += ' Redirecting...';
+            err.textContent = infoMsg;
+            setTimeout(() => {
+              window.location.href = 'admin_otp.html';
+            }, 2000);
+          } else {
+            err.style.color = '#dc3545';
+            let errorMsg = 'Registration failed. Please try again.';
+            if (result.data?.message) {
+              errorMsg = result.data.message;
+            } else if (result.error) {
+              errorMsg = 'Error: ' + result.error;
+            }
+            err.textContent = errorMsg;
+            console.error('Admin registration failed:', {
+              status: result.status,
+              error: result.error,
+              data: result.data,
+              fullResult: result
+            });
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

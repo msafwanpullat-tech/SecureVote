@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureVote - Voter Login</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body class="login-page">
+    <div class="main-container login-container">
+      <div class="site-logo logo-center">
+        <div class="site-logo-icon" aria-hidden="true">
+          <img src="static/images/logo.png" alt="SecureVote logo" class="site-logo-img" />
+        </div>
+        <div class="site-logo-text">SecureVote</div>
+      </div>
+
+      <section class="card form-card">
+        <h2>Voter Login</h2>
+        <p class="form-note">Login with your registered email or voter ID/code.</p>
+
+        <form id="voter-form" novalidate>
+          <div class="form-field">
+            <label for="voter-email">Email, Voter ID or Code</label>
+            <input id="voter-email" name="email" type="text" placeholder="Email or Voter ID / Code" required />
+          </div>
+
+          <div class="form-field">
+            <label for="voter-password">Password</label>
+            <input id="voter-password" name="password" type="password" placeholder="Password" required />
+            <p class="form-note">12+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char (@!#$%^&*)</p>
+          </div>
+
+          <p class="error" id="email-error" aria-live="polite"></p>
+
+          <div class="actions" style="display:flex; gap:0.8rem; flex-wrap:wrap;">
+            <button class="btn" type="submit">Login</button>
+            <a class="btn btn-secondary" href="register.html">Register</a>
+          </div>
+
+          <p class="form-note" style="margin-top:0.9rem;"><a href="forgot_password.html">Forgot Password?</a></p>
+        </form>
+      </section>
+    </div>
+
+    <script>
+      function validatePassword(pwd){
+        var hasUpper = /[A-Z]/.test(pwd);
+        var hasLower = /[a-z]/.test(pwd);
+        var hasDigit = /[0-9]/.test(pwd);
+        var hasSpecial = /[@!#$%^&*]/.test(pwd);
+        var hasLength = pwd.length >= 12;
+        return { hasUpper: hasUpper, hasLower: hasLower, hasDigit: hasDigit, hasSpecial: hasSpecial, hasLength: hasLength, isValid: hasUpper && hasLower && hasDigit && hasSpecial && hasLength };
+      }
+      (function(){
+        var emailInput = document.getElementById('voter-email');
+        var form = document.getElementById('voter-form');
+        var emailError = document.getElementById('email-error');
+
+        function ensureGmailDomain(value){
+          if(!value) return value;
+          var v = value.trim();
+          if(!/gmail/i.test(v)) return v;
+          // already contains @gmail or @gmail.com
+          if(/@gmail(\.com)?/i.test(v)) return v;
+          var cleaned = v.replace(/\s+/g,'');
+          if(/@/.test(cleaned)) return cleaned;
+          // if endsWith 'gmail' remove that and append @gmail.com
+          if(cleaned.toLowerCase().endsWith('gmail')){
+            var username = cleaned.slice(0, -5) || 'user';
+            return username + '@gmail.com';
+          }
+          return cleaned + '@gmail.com';
+        }
+
+        emailInput.addEventListener('blur', function(e){
+          var corrected = ensureGmailDomain(emailInput.value);
+          if(corrected !== emailInput.value){
+            emailInput.value = corrected;
+          }
+        });
+
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          emailError.textContent = '';
+          var identifier = emailInput.value.trim();
+          if(!identifier){
+            emailError.textContent = 'Please enter your email or voter ID/code.';
+            emailInput.focus();
+            return;
+          }
+          // auto‑correct gmail if user entered something that looks like username only
+          if(/gmail/i.test(identifier) && !/@gmail(\.com)?/i.test(identifier)){
+            emailInput.value = ensureGmailDomain(identifier);
+            identifier = emailInput.value.trim();
+          }
+          // note: we no longer strictly validate email format because voter IDs are alphanumeric
+
+          // Validate password strength
+          var pwd = document.getElementById('voter-password').value;
+          var pwdCheck = validatePassword(pwd);
+          if(!pwdCheck.isValid){
+            var msg = 'Password must include: ';
+            if(!pwdCheck.hasLength) msg += '12+ characters, ';
+            if(!pwdCheck.hasUpper) msg += '1 uppercase, ';
+            if(!pwdCheck.hasLower) msg += '1 lowercase, ';
+            if(!pwdCheck.hasDigit) msg += '1 digit, ';
+            if(!pwdCheck.hasSpecial) msg += '1 special char (@!#$%^&*), ';
+            emailError.textContent = msg.replace(/, $/, '.');
+            document.getElementById('voter-password').focus();
+            return;
+          }
+
+          // Call backend API to login
+          loginVoter(identifier, pwd);
+        });
+
+        async function loginVoter(identifier, password) {
+          var pwdInput = document.getElementById('voter-password');
+          emailError.textContent = 'Logging in...';
+          const result = await apiCall(API_ENDPOINTS.VOTER_LOGIN, 'POST', {
+            email: identifier,
+            password: password
+          });
+
+          if (result.success) {
+            // Save voter session to localStorage
+            const voterSession = {
+              voter_id: result.data.voter_id,
+              voter_code: result.data.voter_code || null,
+              name: result.data.name,
+              identifier: identifier,
+              login_time: new Date().toISOString()
+            };
+            localStorage.setItem('voter_session', JSON.stringify(voterSession));
+            
+            // Also save individual items for compatibility
+            localStorage.setItem('ovms_voter_id', result.data.voter_id);
+            localStorage.setItem('ovms_voter_name', result.data.name);
+            if(result.data.voter_code) localStorage.setItem('ovms_voter_code', result.data.voter_code);
+            localStorage.setItem('ovms_voter_email', identifier);
+
+            console.info('Login successful for', identifier, 'Voter ID:', result.data.voter_id);
+            emailError.textContent = '';
+            
+            // Redirect to voter dashboard
+            window.location.href = 'voter_dashboard.html';
+          } else {
+            emailError.textContent = result.data?.message || 'Login failed. Please check your credentials.';
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
+
+

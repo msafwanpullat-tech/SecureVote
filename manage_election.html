@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SecureVote - Manage Elections</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="config.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page-header h1 {
+      color: white;
+      font-size: 2.8rem;
+      margin-bottom: 1rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .back-link {
+      display: inline-block;
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      margin-top: 1rem;
+      padding: 0.7rem 1.5rem;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50px;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-link:hover {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .container {
+      max-width: 1500px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      min-height: 70vh;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .form-section {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      transition: all 0.3s ease;
+    }
+
+    .form-section:hover {
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+    }
+
+    .form-section h2 {
+      color: #333;
+      font-size: 1.8rem;
+      margin-bottom: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .form-field {
+      margin-bottom: 1.8rem;
+    }
+
+    .form-field label {
+      display: block;
+      color: #333;
+      font-weight: 700;
+      margin-bottom: 0.7rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.3px;
+    }
+
+    .form-field input,
+    .form-field select {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #eef2ff;
+      backdrop-filter: blur(10px);
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+      transform: scale(1.01);
+    }
+
+    .form-note {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 0.5rem;
+      font-weight: 500;
+    }
+
+    .error-message {
+      color: #d32f2f;
+      padding: 1rem 1.2rem;
+      background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #d32f2f;
+      font-weight: 600;
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .success-message {
+      color: #388e3c;
+      padding: 1rem 1.2rem;
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #388e3c;
+      font-weight: 600;
+      animation: slideAlertDown 0.3s ease;
+    }
+
+    @keyframes slideAlertDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .button-group {
+      display: flex;
+      gap: 1.2rem;
+      margin-top: auto;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 1rem 1.5rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+
+    .btn-primary:active {
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+      border: 2px solid #e0e0e0;
+      font-weight: 600;
+    }
+
+    .btn-secondary:hover {
+      background: #e8e8e8;
+      border-color: #667eea;
+      color: #667eea;
+      transform: translateY(-2px);
+    }
+
+    .elections-section {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      animation: slideUp 0.8s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .elections-section h2 {
+      color: #333;
+      font-size: 1.8rem;
+      margin-bottom: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .elections-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.3rem;
+      padding-right: 0.5rem;
+    }
+
+    .election-card {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08));
+      border: 2px solid #e0e0e0;
+      border-radius: 16px;
+      padding: 1.8rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .election-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .election-card:hover {
+      border-color: #667eea;
+      box-shadow: 0 12px 35px rgba(102, 126, 234, 0.2);
+      transform: translateY(-6px);
+    }
+
+    .election-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .election-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 1.3rem;
+      gap: 1rem;
+    }
+
+    .election-title {
+      color: #333;
+      font-size: 1.2rem;
+      font-weight: 700;
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .status-badge {
+      padding: 0.5rem 1rem;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-pending {
+      background: linear-gradient(135deg, #fff3cd 0%, #ffe69a 100%);
+      color: #856404;
+      border: none;
+    }
+
+    .status-open {
+      background: linear-gradient(135deg, #d4edda 0%, #b8e6b8 100%);
+      color: #155724;
+      border: none;
+    }
+
+    .status-closed {
+      background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+      color: #721c24;
+      border: none;
+    }
+
+    .election-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-label {
+      color: #888;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .info-value {
+      color: #333;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .election-actions {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .edit-btn {
+      background: linear-gradient(135deg, #667eea 0%, #5568d3 100%);
+      color: white;
+    }
+
+    .edit-btn:hover {
+      background: linear-gradient(135deg, #5568d3 0%, #667eea 100%);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .delete-btn {
+      background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+      color: white;
+    }
+
+    .delete-btn:hover {
+      background: linear-gradient(135deg, #c82333 0%, #dc3545 100%);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(220, 53, 69, 0.4);
+    }
+
+    .no-elections {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: #888;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .no-elections p {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-top: 1rem;
+    }
+
+    /* Modal Styles */
+    .delete-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(5px);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .delete-modal.active {
+      display: flex;
+    }
+
+    .delete-modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 2.5rem;
+      max-width: 450px;
+      width: 90%;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+      animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .delete-modal-title {
+      color: #333;
+      font-size: 1.5rem;
+      margin-bottom: 1.2rem;
+      font-weight: 800;
+    }
+
+    .delete-modal-text {
+      color: #666;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .delete-modal-actions {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .delete-modal-actions button {
+      flex: 1;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 0.9rem;
+    }
+
+    .confirm-delete {
+      background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+
+    .confirm-delete:hover {
+      background: linear-gradient(135deg, #c82333 0%, #dc3545 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(220, 53, 69, 0.4);
+    }
+
+    .cancel-delete {
+      background: #f5f5f5;
+      color: #333;
+      border: 2px solid #e0e0e0;
+    }
+
+    .cancel-delete:hover {
+      background: #e8e8e8;
+      border-color: #667eea;
+      color: #667eea;
+      transform: translateY(-2px);
+    }
+
+    /* Scrollbar Styles */
+    .elections-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .elections-list::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+
+    .elections-list::-webkit-scrollbar-thumb {
+      background: #667eea;
+      border-radius: 10px;
+    }
+
+    .elections-list::-webkit-scrollbar-thumb:hover {
+      background: #764ba2;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 1rem;
+      }
+
+      .page-header {
+        margin-bottom: 2rem;
+      }
+
+      .page-header h1 {
+        font-size: 1.8rem;
+        letter-spacing: 0px;
+      }
+
+      .back-link {
+        padding: 0.6rem 1.2rem;
+        font-size: 0.9rem;
+      }
+
+      .container {
+        padding: 0;
+        gap: 1.5rem;
+      }
+
+      .form-section {
+        padding: 1.5rem;
+        border-radius: 16px;
+      }
+
+      .form-section h2 {
+        font-size: 1.3rem;
+        margin-bottom: 1.2rem;
+      }
+
+      .form-fields {
+        gap: 1rem;
+      }
+
+      .form-field input,
+      .form-field select {
+        padding: 0.8rem;
+        font-size: 0.95rem;
+      }
+
+      .button-group {
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+
+      .btn {
+        padding: 1rem;
+        font-size: 0.95rem;
+      }
+
+      .elections-section {
+        padding: 1.5rem;
+        border-radius: 16px;
+      }
+
+      .elections-section h2 {
+        font-size: 1.3rem;
+      }
+
+      .election-card {
+        padding: 1.2rem;
+        gap: 1rem;
+      }
+
+      .election-header {
+        flex-wrap: wrap;
+        gap: 0.8rem;
+      }
+
+      .election-title {
+        font-size: 1.1rem;
+      }
+
+      .election-info {
+        grid-template-columns: 1fr;
+        gap: 0.8rem;
+      }
+
+      .info-item {
+        font-size: 0.9rem;
+      }
+
+      .election-actions {
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .action-btn {
+        width: 100%;
+        padding: 0.7rem 1rem;
+        font-size: 0.85rem;
+        border-radius: 8px;
+      }
+
+      .delete-modal-content {
+        padding: 2rem;
+        max-width: 90vw;
+      }
+
+      .delete-modal-actions {
+        flex-direction: column;
+      }
+
+      .delete-modal-actions button {
+        padding: 0.9rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 0.75rem;
+      }
+
+      .page-header {
+        margin-bottom: 1.5rem;
+      }
+
+      .page-header h1 {
+        font-size: 1.4rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .back-link {
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
+        border-radius: 25px;
+      }
+
+      .container {
+        padding: 0;
+        gap: 1rem;
+      }
+
+      .form-section,
+      .elections-section {
+        padding: 1rem;
+        border-radius: 12px;
+      }
+
+      .form-section h2,
+      .elections-section h2 {
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+      }
+
+      .form-field {
+        gap: 0.5rem;
+      }
+
+      .form-field label {
+        font-size: 0.9rem;
+      }
+
+      .form-field input,
+      .form-field select {
+        padding: 0.7rem;
+        font-size: 0.9rem;
+        border-radius: 8px;
+      }
+
+      .form-note {
+        font-size: 0.75rem;
+      }
+
+      .button-group {
+        gap: 0.6rem;
+      }
+
+      .btn {
+        padding: 0.9rem;
+        font-size: 0.85rem;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+
+      .error-message,
+      .success-message {
+        padding: 0.8rem;
+        font-size: 0.85rem;
+        border-radius: 8px;
+      }
+
+      .election-card {
+        padding: 0.9rem;
+        gap: 0.8rem;
+        border-radius: 12px;
+      }
+
+      .election-header {
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .election-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+
+      .status-badge {
+        padding: 0.4rem 0.7rem;
+        font-size: 0.7rem;
+        border-radius: 6px;
+      }
+
+      .election-info {
+        grid-template-columns: 1fr;
+        gap: 0.6rem;
+      }
+
+      .info-item {
+        font-size: 0.8rem;
+        gap: 0.4rem;
+      }
+
+      .info-label {
+        font-weight: 600;
+      }
+
+      .election-actions {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .action-btn {
+        padding: 0.6rem;
+        font-size: 0.75rem;
+        border-radius: 6px;
+        width: 100%;
+      }
+
+      .no-elections {
+        padding: 2rem 1rem;
+      }
+
+      .no-elections p {
+        font-size: 0.9rem;
+        line-height: 1.4;
+      }
+
+      .delete-modal-content {
+        border-radius: 16px;
+        padding: 1.5rem;
+        max-width: 95vw;
+      }
+
+      .delete-modal-title {
+        font-size: 1.2rem;
+        margin-bottom: 1rem;
+      }
+
+      .delete-modal-text {
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .delete-modal-actions {
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .delete-modal-actions button {
+        padding: 0.8rem;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>📋 Manage Elections</h1>
+    <a href="admin_dashboard.html" class="back-link">← Back to Dashboard</a>
+  </div>
+
+  <div class="container">
+    <!-- Left: Election Form -->
+    <div class="form-section">
+      <h2>Create New Election</h2>
+      <form id="election-form" novalidate>
+        <div class="form-field">
+          <label for="election-name">Election Title *</label>
+          <input id="election-name" name="title" type="text" placeholder="e.g., College President 2026" required />
+        </div>
+
+        <div class="form-field">
+          <label for="start-time">Start Time *</label>
+          <input id="start-time" name="startTime" type="datetime-local" required />
+          <p class="form-note">When voting starts</p>
+        </div>
+
+        <div class="form-field">
+          <label for="end-time">End Time *</label>
+          <input id="end-time" name="endTime" type="datetime-local" required />
+          <p class="form-note">When voting ends</p>
+        </div>
+
+        <div id="election-message" aria-live="polite"></div>
+
+        <div class="button-group">
+          <button id="create-btn" type="submit" class="btn btn-primary">Create Election</button>
+          <button type="reset" class="btn btn-secondary">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right: Elections List -->
+    <div class="elections-section">
+      <h2>Active Elections</h2>
+      <div id="elections-list" class="elections-list">
+        <div class="no-elections">
+          <p>Loading elections...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="delete-modal">
+    <div class="delete-modal-content">
+      <h3 class="delete-modal-title">⚠️ Delete Election?</h3>
+      <p class="delete-modal-text">
+        Are you sure you want to delete <strong id="delete-election-name"></strong>?
+        <br><br>
+        This action cannot be undone. All associated votes and candidates will also be deleted.
+      </p>
+      <div class="delete-modal-actions">
+        <button class="confirm-delete" id="confirm-delete-btn">Delete</button>
+        <button class="cancel-delete" id="cancel-delete-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      let allElections = [];
+      let electionToDelete = null;
+
+      // Check if admin is logged in
+      await checkAdminAuth();
+
+      async function checkAdminAuth() {
+        const isLoggedIn = await isAdminLoggedIn();
+        if (!isLoggedIn) {
+          alert('Please log in as admin first');
+          window.location.href = 'admin_login.html';
+          return;
+        }
+        initializeForm();
+      }
+
+      function initializeForm() {
+        setupFormSubmit();
+        setupDeleteModal();
+        loadElections();
+        // Refresh elections every 30 seconds
+        setInterval(loadElections, 30000);
+      }
+
+      function setupFormSubmit() {
+        const form = document.getElementById('election-form');
+        const titleInput = document.getElementById('election-name');
+        const startInput = document.getElementById('start-time');
+        const endInput = document.getElementById('end-time');
+        const messageDiv = document.getElementById('election-message');
+
+        form.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          messageDiv.innerHTML = '';
+
+          const title = titleInput.value.trim();
+          const startTime = startInput.value;
+          const endTime = endInput.value;
+
+          if (!title || !startTime || !endTime) {
+            showMessage('Please fill in all fields', 'error');
+            return;
+          }
+
+          const startDate = new Date(startTime);
+          const endDate = new Date(endTime);
+
+          if (startDate >= endDate) {
+            showMessage('End time must be after start time', 'error');
+            return;
+          }
+
+          await createElection(title, startTime, endTime);
+        });
+
+        function showMessage(msg, type) {
+          const className = type === 'error' ? 'error-message' : 'success-message';
+          messageDiv.innerHTML = `<div class="${className}">${msg}</div>`;
+        }
+      }
+
+      async function createElection(title, startTime, endTime) {
+        try {
+          showMessage('Creating election...', 'success');
+          
+          const result = await apiCall(API_ENDPOINTS.CREATE_ELECTION, 'POST', {
+            title: title,
+            start_time: startTime,
+            end_time: endTime,
+            status: 'pending'
+          });
+
+          console.log('Create election response:', result);
+
+          if (result.success && result.data && (result.data.election_id || result.data.id || result.data.message)) {
+            showMessage('Election created successfully! ✓', 'success');
+            document.getElementById('election-form').reset();
+            // Wait 2 seconds before refreshing to ensure database is updated
+            setTimeout(async () => {
+              console.log('Refreshing elections list after creation...');
+              await loadElections();
+            }, 2000);
+          } else {
+            showMessage(result.data?.message || 'Failed to create election', 'error');
+            console.error('Election creation failed:', result);
+          }
+        } catch (error) {
+          console.error('Error creating election:', error);
+          showMessage('Error creating election. Please try again.', 'error');
+        }
+
+        function showMessage(msg, type) {
+          const messageDiv = document.getElementById('election-message');
+          const className = type === 'error' ? 'error-message' : 'success-message';
+          messageDiv.innerHTML = `<div class="${className}">${msg}</div>`;
+        }
+      }
+
+      async function loadElections() {
+        try {
+          console.log('Loading elections from:', API_ENDPOINTS.ADMIN_ELECTIONS);
+          const result = await apiCall(API_ENDPOINTS.ADMIN_ELECTIONS, 'GET');
+
+          console.log('Load elections response:', result);
+
+          if (result.status === 401) {
+            console.warn('Session expired, redirecting to login');
+            window.location.href = 'admin_login.html';
+            return;
+          }
+
+          if (result.success && result.data) {
+            // Handle both array and wrapped object responses
+            const electionsData = Array.isArray(result.data) 
+              ? result.data 
+              : (result.data.elections || result.data.data || []);
+            
+            if (Array.isArray(electionsData) && electionsData.length > 0) {
+              allElections = electionsData;
+              console.log('Elections loaded:', allElections.length, allElections);
+              renderElections();
+            } else {
+              const list = document.getElementById('elections-list');
+              list.innerHTML = '<div class="no-elections"><p>No elections found.</p></div>';
+              console.log('No elections in response');
+            }
+          } else if (result.data && result.data.error) {
+            const list = document.getElementById('elections-list');
+            list.innerHTML = `<div class="no-elections"><p>Error: ${result.data.error}</p></div>`;
+          } else {
+            const list = document.getElementById('elections-list');
+            list.innerHTML = '<div class="no-elections"><p>No elections found.</p></div>';
+            console.warn('No elections returned:', result);
+          }
+        } catch (error) {
+          console.error('Error loading elections:', error);
+          const list = document.getElementById('elections-list');
+          list.innerHTML = '<div class="no-elections"><p>Error loading elections. Please try again.</p></div>';
+        }
+      }
+
+      function renderElections() {
+        const list = document.getElementById('elections-list');
+        
+        if (!allElections || allElections.length === 0) {
+          list.innerHTML = '<div class="no-elections"><p>No elections created yet. Create one to get started!</p></div>';
+          return;
+        }
+
+        // Sort by start time (latest first)
+        const sortedElections = [...allElections].sort((a, b) => {
+          const aTime = new Date(a.start_time);
+          const bTime = new Date(b.start_time);
+          return bTime - aTime;
+        });
+
+        list.innerHTML = sortedElections.map(election => {
+          const electionId = election.id || election.election_id;
+          const status = getElectionStatus(election.start_time, election.end_time);
+          const statusClass = `status-${status.toLowerCase()}`;
+          
+          return `
+            <div class="election-card">
+              <div class="election-header">
+                <div class="election-title">${escapeHtml(election.title)}</div>
+                <span class="status-badge ${statusClass}">${status}</span>
+              </div>
+              
+              <div class="election-info">
+                <div class="info-item">
+                  <div class="info-label">Starts</div>
+                  <div class="info-value">${formatDateTime(election.start_time)}</div>
+                </div>
+                <div class="info-item">
+                  <div class="info-label">Ends</div>
+                  <div class="info-value">${formatDateTime(election.end_time)}</div>
+                </div>
+              </div>
+              
+              <div class="election-actions">
+                <button class="action-btn edit-btn" onclick="editElection(${electionId})">✏️ Edit</button>
+                <button class="action-btn delete-btn" onclick="openDeleteModal(${electionId}, '${escapeHtml(election.title)}')">🗑️ Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(text) {
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+      }
+
+      function getElectionStatus(startTime, endTime) {
+        const now = new Date();
+        const start = new Date(startTime);
+        const end = new Date(endTime);
+
+        if (now < start) {
+          return 'Pending';
+        } else if (now >= start && now <= end) {
+          return 'Open';
+        } else {
+          return 'Closed';
+        }
+      }
+
+      function formatDateTime(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+
+      function editElection(electionId) {
+        alert('Edit functionality coming soon!');
+      }
+
+      function setupDeleteModal() {
+        const modal = document.getElementById('delete-modal');
+        const confirmBtn = document.getElementById('confirm-delete-btn');
+        const cancelBtn = document.getElementById('cancel-delete-btn');
+
+        confirmBtn.addEventListener('click', async function() {
+          if (electionToDelete) {
+            await deleteElection(electionToDelete);
+            closeDeleteModal();
+          }
+        });
+
+        cancelBtn.addEventListener('click', closeDeleteModal);
+
+        // Close modal when clicking outside
+        modal.addEventListener('click', function(e) {
+          if (e.target === modal) {
+            closeDeleteModal();
+          }
+        });
+      }
+
+      window.openDeleteModal = function(electionId, electionTitle) {
+        electionToDelete = electionId;
+        document.getElementById('delete-election-name').textContent = electionTitle;
+        document.getElementById('delete-modal').classList.add('active');
+      };
+
+      function closeDeleteModal() {
+        electionToDelete = null;
+        document.getElementById('delete-modal').classList.remove('active');
+      }
+
+      async function deleteElection(electionId) {
+        try {
+          const messageDiv = document.getElementById('election-message');
+          showMessage('Deleting election...', 'success');
+          
+          const result = await apiCall(`${API_ENDPOINTS.ELECTION}/${electionId}`, 'DELETE');
+          if (result.success) {
+            showMessage('Election deleted successfully! ✓', 'success');
+            loadElections();
+          } else {
+            showMessage('Error deleting election', 'error');
+          }
+        } catch (error) {
+          console.error('Error deleting election:', error);
+          showMessage('Error deleting election', 'error');
+        }
+
+        function showMessage(msg, type) {
+          const messageDiv = document.getElementById('election-message');
+          const className = type === 'error' ? 'error-message' : 'success-message';
+          messageDiv.innerHTML = `<div class="${className}">${msg}</div>`;
+        }
+      }
+
+      window.editElection = editElection;
+    })();
+  </script>
+</body>
+</html>

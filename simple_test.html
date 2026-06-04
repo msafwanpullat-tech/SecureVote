@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SecureVote - Simple Registration Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background: #f9f9f9;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #0066cc; }
+        .section { 
+            margin: 20px 0; 
+            padding: 15px; 
+            border: 1px solid #ddd; 
+            border-radius: 5px;
+        }
+        label { display: block; margin: 10px 0 5px 0; font-weight: bold; }
+        input { 
+            width: 100%; 
+            box-sizing: border-box;
+            margin-bottom: 10px;
+            padding: 12px 14px; 
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.12);
+            background: rgba(255,255,255,0.08);
+            transition: all 0.2s ease-in-out;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: rgba(102, 126, 234, 0.8);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+            background: rgba(255,255,255,0.16);
+        }
+        button { 
+            padding: 10px 20px; 
+            background: #0066cc; 
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: #0052a3; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: #0066cc; font-weight: bold; }
+        pre { 
+            background: #f5f5f5; 
+            padding: 10px; 
+            overflow-x: auto;
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 SecureVote - Registration & OTP Verification</h1>
+        
+        <div class="section">
+            <h2>Step 1: Register</h2>
+            <label>Email:</label>
+            <input type="email" id="email" placeholder="your.email@gmail.com">
+            
+            <label>First Name:</label>
+            <input type="text" id="firstName" value="John">
+            
+            <label>Last Name:</label>
+            <input type="text" id="lastName" value="Doe">
+            
+            <label>Age:</label>
+            <input type="number" id="age" value="25">
+            
+            <label>Address:</label>
+            <input type="text" id="address" value="123 Main Street">
+            
+            <label>Password:</label>
+            <input type="password" id="password" value="Password123!@">
+            
+            <button onclick="register()">📝 Register</button>
+            <pre id="registerResult"></pre>
+        </div>
+
+        <div class="section">
+            <h2>Step 2: Verify OTP</h2>
+            <p><em>After registration, check the backend terminal for the OTP code, then paste it below:</em></p>
+            
+            <label>Email (from Step 1):</label>
+            <input type="email" id="otpEmail" placeholder="your.email@gmail.com">
+            
+            <label>OTP Code (from backend terminal):</label>
+            <input type="text" id="otpCode" placeholder="123456">
+            
+            <button onclick="verifyOTP()">✓ Verify OTP</button>
+            <pre id="otpResult"></pre>
+        </div>
+
+        <div class="section">
+            <h2>Step 3: Login</h2>
+            <label>Email:</label>
+            <input type="email" id="loginEmail" placeholder="your.email@gmail.com">
+            
+            <label>Password:</label>
+            <input type="password" id="loginPassword" value="Password123!@">
+            
+            <button onclick="login()">🔓 Login</button>
+            <pre id="loginResult"></pre>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+
+        async function register() {
+            const result = document.getElementById('registerResult');
+            const email = document.getElementById('email').value;
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const age = parseInt(document.getElementById('age').value);
+            const address = document.getElementById('address').value;
+            const password = document.getElementById('password').value;
+
+            if (!email || !firstName || !lastName || !password) {
+                result.innerHTML = '<span class="error">✗ Please fill all fields</span>';
+                return;
+            }
+
+            result.innerHTML = '<span class="info">⏳ Registering...</span>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/voter/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        first_name: firstName,
+                        last_name: lastName,
+                        email: email,
+                        age: age,
+                        address: address,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ Registration Successful!</span>\n\n${JSON.stringify(data, null, 2)}\n\n<span style="color: blue; font-size: 18px; font-weight: bold;">YOUR OTP: ${data.otp}</span>`;
+                    // Auto-fill OTP email
+                    document.getElementById('otpEmail').value = email;
+                } else {
+                    result.innerHTML = `<span class="error">✗ Registration Failed (${response.status})</span>\n\n${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ Error: ${e.message}</span>`;
+            }
+        }
+
+        async function verifyOTP() {
+            const result = document.getElementById('otpResult');
+            const email = document.getElementById('otpEmail').value;
+            const otp = document.getElementById('otpCode').value;
+
+            if (!email || !otp) {
+                result.innerHTML = '<span class="error">✗ Please fill email and OTP</span>';
+                return;
+            }
+
+            result.innerHTML = '<span class="info">⏳ Verifying OTP...</span>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/voter/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: email,
+                        otp: otp
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ OTP Verified! Registration Complete!</span>\n\n${JSON.stringify(data, null, 2)}`;
+                    // Auto-fill login email
+                    document.getElementById('loginEmail').value = email;
+                } else {
+                    result.innerHTML = `<span class="error">✗ OTP Verification Failed (${response.status})</span>\n\n${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ Error: ${e.message}</span>`;
+            }
+        }
+
+        async function login() {
+            const result = document.getElementById('loginResult');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                result.innerHTML = '<span class="error">✗ Please fill email and password</span>';
+                return;
+            }
+
+            result.innerHTML = '<span class="info">⏳ Logging in...</span>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/voter/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ Login Successful!</span>\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    result.innerHTML = `<span class="error">✗ Login Failed (${response.status})</span>\n\n${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ Error: ${e.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>

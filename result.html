@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election Results - Online Voting System</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        header {
+            background: rgba(255,255,255,0.08);
+            padding: 24px 28px;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.14);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { color: #eef2ff; font-size: 2rem; }
+        header a {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 700;
+            box-shadow: 0 12px 24px rgba(0, 224, 255, 0.2);
+        }
+        header a:hover { transform: translateY(-1px); }
+
+        .card {
+            background: rgba(255,255,255,0.06);
+            padding: 2rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+        }
+        h2 {
+            color: #eef2ff;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .election-header {
+            background: rgba(255,255,255,0.05);
+            padding: 22px;
+            border-radius: 18px;
+            margin-bottom: 25px;
+            border-left: 4px solid rgba(29,161,242,0.7);
+        }
+        .election-header h2 {
+            color: #eef2ff;
+            margin-bottom: 10px;
+        }
+        .election-header p {
+            color: #c9d4ec;
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+
+        .results-list {
+            display: grid;
+            gap: 15px;
+        }
+        .result-item {
+            border: 1px solid rgba(255,255,255,0.12);
+            padding: 22px;
+            border-radius: 18px;
+            background: rgba(255,255,255,0.05);
+        }
+        .result-item:hover { background: rgba(255,255,255,0.08); }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .candidate-name {
+            color: #eef2ff;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .candidate-votes {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .candidate-desc {
+            color: #c9d4ec;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+        }
+        .result-bar-container {
+            background: rgba(255,255,255,0.08);
+            border-radius: 999px;
+            height: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+        .result-bar {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            height: 100%;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: bold;
+            min-width: 40px;
+            transition: all 0.3s;
+        }
+        .result-bar.empty {
+            width: 100%;
+            background: rgba(255,255,255,0.08);
+            color: #c9d4ec;
+        }
+
+        .total-votes {
+            background: rgba(255,255,255,0.05);
+            padding: 18px;
+            border-radius: 18px;
+            text-align: center;
+            margin-top: 20px;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .total-votes p {
+            color: #c9d4ec;
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+        .total-votes .count {
+            color: var(--primary);
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #c9d4ec;
+        }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.08);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .error {
+            background: rgba(244, 67, 54, 0.12);
+            color: #ffb3b3;
+            border: 1px solid rgba(244,67,54,0.3);
+        }
+        .info {
+            background: rgba(3, 169, 244, 0.12);
+            color: #b3e5fc;
+            border: 1px solid rgba(3,169,244,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Election Results</h1>
+            <a href="voter_dashboard.html">← Back to Dashboard</a>
+        </header>
+
+        <div class="card">
+            <div id="messageArea"></div>
+
+            <div id="resultsContainer" style="display: none;">
+                <div class="election-header" id="electionHeader"></div>
+
+                <h2>Vote Count by Candidate</h2>
+                <div class="results-list" id="resultsList"></div>
+
+                <div class="total-votes" id="totalVotes"></div>
+            </div>
+
+            <div id="loadingContainer" class="loading">
+                <div class="spinner"></div>
+                <p>Loading election results...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        let electionId = null;
+
+        // Initialize
+        function init() {
+            // Get election ID from URL
+            const params = new URLSearchParams(window.location.search);
+            electionId = params.get('election_id');
+
+            if (!electionId) {
+                showError('No election selected. <a href="voter_dashboard.html">Go back to dashboard</a>');
+                return;
+            }
+
+            loadResults();
+        }
+
+        // Load results
+        async function loadResults() {
+            try {
+                const response = await fetch(`${API_BASE}/api/election/${electionId}/results`);
+                if (!response.ok) throw new Error('Election not found');
+
+                const data = await response.json();
+                displayResults(data.election, data.results);
+            } catch (error) {
+                showError(`Error loading results: ${error.message}`);
+            }
+        }
+
+        // Display results
+        function displayResults(election, results) {
+            document.getElementById('loadingContainer').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+
+            // Election header
+            const electionHeader = document.getElementById('electionHeader');
+            electionHeader.innerHTML = `
+                <h2>${escapeHtml(election.title)}</h2>
+                <p><strong>Status:</strong> ${election.status}</p>
+                ${election.start_time ? `<p><strong>Started:</strong> ${formatDateTime(election.start_time)}</p>` : ''}
+                ${election.end_time ? `<p><strong>Ends:</strong> ${formatDateTime(election.end_time)}</p>` : ''}
+            `;
+
+            // Calculate total votes
+            const totalVotes = results.reduce((sum, r) => sum + (r.votes || 0), 0);
+            const maxVotes = Math.max(...results.map(r => r.votes || 0), 1);
+
+            // Display results
+            if (results.length === 0) {
+                document.getElementById('resultsList').innerHTML = '<p style="color: #666;">No candidates in this election.</p>';
+                return;
+            }
+
+            let html = '';
+            results.forEach(result => {
+                const percentage = totalVotes > 0 ? ((result.votes / totalVotes) * 100).toFixed(1) : 0;
+                const barWidth = totalVotes > 0 ? (result.votes / maxVotes) * 100 : 0;
+                const hasVotes = result.votes > 0;
+
+                html += `
+                    <div class="result-item">
+                        <div class="result-header">
+                            <div>
+                                <div class="candidate-name">${escapeHtml(result.name)}</div>
+                                ${result.description ? `<div class="candidate-desc">${escapeHtml(result.description)}</div>` : ''}
+                            </div>
+                            <div class="candidate-votes">${result.votes || 0} ${result.votes === 1 ? 'vote' : 'votes'}</div>
+                        </div>
+                        <div class="result-bar-container">
+                            <div class="result-bar ${hasVotes ? '' : 'empty'}" style="width: ${hasVotes ? barWidth : 100}%">
+                                ${hasVotes ? `${percentage}%` : '-'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('resultsList').innerHTML = html;
+
+            // Total votes
+            document.getElementById('totalVotes').innerHTML = `
+                <p>Total Votes Cast</p>
+                <div class="count">${totalVotes}</div>
+                <p>${results.length} candidate${results.length !== 1 ? 's' : ''}</p>
+            `;
+        }
+
+        // Show message
+        function showError(message) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="message error">${message}</div>`;
+        }
+
+        // Helpers
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function formatDateTime(dateString) {
+            try {
+                return new Date(dateString).toLocaleString();
+            } catch {
+                return dateString;
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
+

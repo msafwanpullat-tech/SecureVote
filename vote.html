@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cast Vote - Online Voting System</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        header {
+            background: rgba(255,255,255,0.08);
+            padding: 24px 28px;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.14);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { color: #eef2ff; font-size: 2rem; }
+        header a {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 700;
+            box-shadow: 0 12px 24px rgba(0, 224, 255, 0.2);
+        }
+        header a:hover { transform: translateY(-1px); }
+
+        .card {
+            background: rgba(255,255,255,0.06);
+            padding: 2rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+        }
+        h2 {
+            color: #eef2ff;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+        .subtitle {
+            color: #c9d4ec;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+        .section h3 {
+            color: #eef2ff;
+            font-size: 1rem;
+            margin-bottom: 14px;
+            font-weight: 700;
+        }
+
+        .candidates-list {
+            display: grid;
+            gap: 14px;
+        }
+        .candidate-option {
+            display: flex;
+            align-items: flex-start;
+            padding: 18px;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: rgba(255,255,255,0.05);
+        }
+        .candidate-option:hover {
+            border-color: rgba(29,161,242,0.4);
+            background: rgba(255,255,255,0.08);
+        }
+        .candidate-option input[type="radio"] {
+            margin-right: 16px;
+            margin-top: 4px;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+        .candidate-option input[type="radio"]:checked {
+            accent-color: var(--primary);
+        }
+        .candidate-info {
+            flex: 1;
+        }
+        .candidate-name {
+            color: #eef2ff;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .candidate-desc {
+            color: #c9d4ec;
+            font-size: 0.95rem;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 25px;
+        }
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            grid-column: span 2;
+            box-shadow: 0 12px 24px rgba(0, 224, 255, 0.2);
+        }
+        .btn-submit:hover { transform: translateY(-1px); }
+        .btn-submit:disabled {
+            background: rgba(255,255,255,0.12);
+            cursor: not-allowed;
+            color: #c9d4ec;
+        }
+        .btn-cancel {
+            background: rgba(255,255,255,0.08);
+            color: #eef2ff;
+            border: 1px solid rgba(255,255,255,0.14);
+        }
+        .btn-cancel:hover { background: rgba(255,255,255,0.12); }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #c9d4ec;
+        }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.08);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .error {
+            background: rgba(244, 67, 54, 0.12);
+            color: #ffb3b3;
+            border: 1px solid rgba(244,67,54,0.3);
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.12);
+            color: #b9f6ca;
+            border: 1px solid rgba(76,175,80,0.3);
+        }
+        .info {
+            background: rgba(3, 169, 244, 0.12);
+            color: #b3e5fc;
+            border: 1px solid rgba(3,169,244,0.3);
+        }
+
+        .election-info {
+            background: rgba(255,255,255,0.05);
+            padding: 18px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .election-info p {
+            color: #c9d4ec;
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗳️ Cast Your Vote</h1>
+            <a href="voter_dashboard.html">← Back to Dashboard</a>
+        </header>
+
+        <div class="card">
+            <div id="messageArea"></div>
+
+            <div id="votingForm" style="display: none;">
+                <div class="election-info" id="electionInfo"></div>
+
+                <div class="section">
+                    <h3>Select a Candidate:</h3>
+                    <div class="candidates-list" id="candidatesList"></div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-cancel" onclick="goBack()">Cancel</button>
+                    <button class="btn btn-submit" id="submitBtn" onclick="submitVote()" disabled>Cast Vote</button>
+                </div>
+            </div>
+
+            <div id="loadingContainer" class="loading">
+                <div class="spinner"></div>
+                <p>Loading election and candidates...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        let voterData = null;
+        let electionId = null;
+        let election = null;
+        let selectedCandidate = null;
+
+        // Initialize
+        function init() {
+            // Check voter session
+            const stored = localStorage.getItem('voter_session');
+            if (!stored) {
+                window.location.href = 'voter_login.html';
+                return;
+            }
+
+            voterData = JSON.parse(stored);
+
+            // Get election ID from URL
+            const params = new URLSearchParams(window.location.search);
+            electionId = params.get('election_id');
+
+            if (!electionId) {
+                showError('No election selected. <a href="voter_dashboard.html">Go back to dashboard</a>');
+                return;
+            }
+
+            loadElection();
+        }
+
+        // Load election and candidates
+        async function loadElection() {
+            try {
+                // Get candidates
+                const response = await fetch(`${API_BASE}/api/election/${electionId}/candidates`);
+                if (!response.ok) throw new Error('Election not found');
+
+                const data = await response.json();
+                election = data.election;
+                const candidates = data.candidates || [];
+
+                displayElection(candidates);
+            } catch (error) {
+                showError(`Error loading election: ${error.message}`);
+            }
+        }
+
+        // Display election and candidates
+        function displayElection(candidates) {
+            document.getElementById('loadingContainer').style.display = 'none';
+            document.getElementById('votingForm').style.display = 'block';
+
+            // Show election info
+            const electionInfo = document.getElementById('electionInfo');
+            electionInfo.innerHTML = `
+                <p><strong>${escapeHtml(election.title)}</strong></p>
+                <p>Status: ${election.status}</p>
+                ${election.start_time ? `<p>Starts: ${formatDateTime(election.start_time)}</p>` : ''}
+                ${election.end_time ? `<p>Ends: ${formatDateTime(election.end_time)}</p>` : ''}
+            `;
+
+            // Display candidates
+            if (candidates.length === 0) {
+                showError('No candidates available for this election.');
+                return;
+            }
+
+            const candidatesList = document.getElementById('candidatesList');
+            let html = '';
+
+            candidates.forEach(candidate => {
+                html += `
+                    <label class="candidate-option">
+                        <input type="radio" name="candidate" value="${candidate.candidate_id}" onchange="selectCandidate(${candidate.candidate_id})">
+                        <div class="candidate-info">
+                            <div class="candidate-name">${escapeHtml(candidate.name)}</div>
+                            ${candidate.description ? `<div class="candidate-desc">${escapeHtml(candidate.description)}</div>` : ''}
+                        </div>
+                    </label>
+                `;
+            });
+
+            candidatesList.innerHTML = html;
+        }
+
+        // Select candidate
+        function selectCandidate(candidateId) {
+            const parsed = parseInt(candidateId, 10);
+            if (Number.isInteger(parsed)) {
+                selectedCandidate = parsed;
+                document.getElementById('submitBtn').disabled = false;
+            } else {
+                selectedCandidate = null;
+                document.getElementById('submitBtn').disabled = true;
+            }
+        }
+
+        // Submit vote
+        async function submitVote() {
+            if (!Number.isInteger(selectedCandidate)) {
+                showError('Please select a candidate first.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const voterId = voterData?.voter_id || parseInt(localStorage.getItem('ovms_voter_id'), 10);
+                if (!voterId) {
+                    showError('Voter session is invalid. Please log in again.');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Cast Vote';
+                    return;
+                }
+                const response = await fetch(`${API_BASE}/api/vote`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        voter_id: voterId,
+                        election_id: parseInt(electionId),
+                        candidate_id: selectedCandidate
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess('✓ Your vote has been cast successfully!');
+                    submitBtn.textContent = 'Vote Cast';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'voter_dashboard.html';
+                    }, 2000);
+                } else {
+                    // Check if already voted
+                    if (response.status === 409 || data.error_code === 'ALREADY_VOTED') {
+                        showError('You have already voted in this election. You can only vote once per election.');
+                    } else {
+                        showError(`Failed to cast vote: ${data.message || 'Unknown error'}`);
+                    }
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Cast Vote';
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Cast Vote';
+            }
+        }
+
+        // Show messages
+        function showError(message) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="message error">${message}</div>`;
+        }
+
+        function showSuccess(message) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="message success">${message}</div>`;
+        }
+
+        // Go back
+        function goBack() {
+            window.location.href = 'voter_dashboard.html';
+        }
+
+        // Helpers
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function formatDateTime(dateString) {
+            try {
+                return new Date(dateString).toLocaleString();
+            } catch {
+                return dateString;
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

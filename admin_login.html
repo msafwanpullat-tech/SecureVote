@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureVote - Admin Login</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="login-page">
+    <div class="main-container login-container">
+      <div class="site-logo logo-center">
+        <div class="site-logo-icon" aria-hidden="true">
+          <img src="static/images/logo.png" alt="SecureVote logo" class="site-logo-img" />
+        </div>
+        <div class="site-logo-text">SecureVote</div>
+      </div>
+
+      <section class="card form-card">
+        <h2>Admin Login</h2>
+        <p class="form-note">Sign in to manage elections and view protected results.</p>
+
+        <form id="admin-login-form" novalidate>
+          <div class="form-field">
+            <label for="admin-email">Admin Email</label>
+            <input id="admin-email" name="email" type="email" inputmode="email" placeholder="admin@example.com" required />
+          </div>
+
+          <div class="form-field">
+            <label for="admin-pass">Password</label>
+            <input id="admin-pass" name="password" type="password" placeholder="Password" required />
+            <p class="form-note">12+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char (@!#$%^&*)</p>
+          </div>
+
+          <p class="error" id="admin-email-error" aria-live="polite"></p>
+          <div class="actions" style="display:flex; gap:0.8rem; flex-wrap:wrap;">
+            <button class="btn" type="submit">Login</button>
+            <a class="btn btn-secondary" href="admin_register.html">Register</a>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+      function validatePassword(pwd){
+        var hasUpper = /[A-Z]/.test(pwd);
+        var hasLower = /[a-z]/.test(pwd);
+        var hasDigit = /[0-9]/.test(pwd);
+        var hasSpecial = /[@!#$%^&*]/.test(pwd);
+        var hasLength = pwd.length >= 12;
+        return { hasUpper: hasUpper, hasLower: hasLower, hasDigit: hasDigit, hasSpecial: hasSpecial, hasLength: hasLength, isValid: hasUpper && hasLower && hasDigit && hasSpecial && hasLength };
+      }
+      (function(){
+        var form = document.getElementById('admin-login-form');
+        var emailInput = document.getElementById('admin-email');
+        var err = document.getElementById('admin-email-error');
+
+        function ensureGmailDomain(value){
+          if(!value) return value;
+          var v = value.trim();
+          if(!/gmail/i.test(v)) return v;
+          if(/@gmail(\.com)?/i.test(v)) return v;
+          var cleaned = v.replace(/\s+/g,'');
+          if(/@/.test(cleaned)) return cleaned;
+          if(cleaned.toLowerCase().endsWith('gmail')){
+            var username = cleaned.slice(0, -5) || 'admin';
+            return username + '@gmail.com';
+          }
+          return cleaned + '@gmail.com';
+        }
+
+        emailInput.addEventListener('blur', function(){
+          var corrected = ensureGmailDomain(emailInput.value);
+          if(corrected !== emailInput.value) emailInput.value = corrected;
+        });
+
+        form.addEventListener('submit', async function(e){
+          e.preventDefault();
+          err.textContent = '';
+          var val = emailInput.value.trim();
+          if(/gmail/i.test(val) && !/@gmail(\.com)?/i.test(val)){
+            emailInput.value = ensureGmailDomain(val);
+            val = emailInput.value.trim();
+          }
+          var pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if(!pattern.test(val)){
+            err.textContent = 'Please enter a valid admin email. For Gmail addresses @gmail.com will be added automatically.';
+            emailInput.focus();
+            return;
+          }
+
+          // Validate password strength
+          var pwd = document.getElementById('admin-pass').value;
+          var pwdCheck = validatePassword(pwd);
+          if(!pwdCheck.isValid){
+            var msg = 'Password must include: ';
+            if(!pwdCheck.hasLength) msg += '12+ characters, ';
+            if(!pwdCheck.hasUpper) msg += '1 uppercase, ';
+            if(!pwdCheck.hasLower) msg += '1 lowercase, ';
+            if(!pwdCheck.hasDigit) msg += '1 digit, ';
+            if(!pwdCheck.hasSpecial) msg += '1 special char (@!#$%^&*), ';
+            err.textContent = msg.replace(/, $/, '.');
+            document.getElementById('admin-pass').focus();
+            return;
+          }
+
+          // Call backend login
+          err.textContent = 'Signing in...';
+          const res = await apiCall(API_ENDPOINTS.ADMIN_LOGIN, 'POST', { email: val, password: pwd });
+          if(res.success){
+            try{ localStorage.setItem('ovms_admin', val); }catch(_){}
+            // Save the auth token if provided by backend
+            if(res.data && res.data.token) {
+              saveAdminToken(res.data.token);
+            }
+            window.location.href = 'admin_dashboard.html';
+          } else {
+            // Provide explicit guidance for connection failures
+            const backendDown = res.status === 0 || (res.data && res.data.message && /failed to fetch/i.test(res.data.message));
+            if (backendDown) {
+              err.textContent = 'Unable to reach backend API at ' + BASE_URL + '. Start the server and retry (e.g., `python server.py`).';
+            } else {
+              err.textContent = res.data?.message || 'Login failed. Check credentials.';
+            }
+            err.style.color = '#dc3545';
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
+

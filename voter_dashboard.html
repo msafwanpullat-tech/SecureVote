@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Dashboard - Online Voting System</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        header {
+            background: rgba(255,255,255,0.08);
+            padding: 24px 28px;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.14);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { color: #eef2ff; font-size: 2.2rem; }
+        header .user-info { display: flex; align-items: center; gap: 12px; }
+        header .user-badge {
+            background: rgba(255,255,255,0.1);
+            color: #eef2ff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.95rem;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        header button {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            box-shadow: 0 12px 24px rgba(0, 224, 255, 0.2);
+        }
+        header button:hover { transform: translateY(-2px); }
+
+        .card {
+            background: rgba(255,255,255,0.06);
+            padding: 2rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            color: #eef2ff;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            border-bottom: 1px solid rgba(29,161,242,0.35);
+            padding-bottom: 12px;
+        }
+
+        .status-section {
+            background: rgba(255,255,255,0.05);
+            padding: 18px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .status-section p {
+            color: #c9d4ec;
+            margin: 8px 0;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .status-badge.open { background: rgba(76, 175, 80, 0.16); color: #b9f6ca; }
+        .status-badge.closed { background: rgba(244, 67, 54, 0.16); color: #ffb3b3; }
+        .status-badge.voted { background: rgba(3, 169, 244, 0.16); color: #bbdefb; }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .action-btn {
+            padding: 16px 20px;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.08);
+            color: #eef2ff;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        .action-btn:hover {
+            background: rgba(255,255,255,0.12);
+            transform: translateY(-1px);
+        }
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .elections-grid {
+            display: grid;
+            gap: 18px;
+        }
+        .election-item {
+            border: 1px solid rgba(255,255,255,0.12);
+            padding: 22px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.04);
+        }
+        .election-item:hover { background: rgba(255,255,255,0.08); }
+        .election-info h3 {
+            color: #eef2ff;
+            margin-bottom: 6px;
+            font-size: 1.15rem;
+        }
+        .election-info p {
+            color: #c9d4ec;
+            font-size: 0.9rem;
+            margin: 3px 0;
+        }
+        .election-controls {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        .btn-vote {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+        }
+        .btn-vote:hover { transform: translateY(-1px); }
+        .btn-results {
+            background: rgba(118,75,162,0.95);
+            color: white;
+        }
+        .btn-results:hover { transform: translateY(-1px); }
+        .btn-voted {
+            background: rgba(255,255,255,0.14);
+            color: #eef2ff;
+            cursor: default;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #c9d4ec;
+        }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.08);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(244, 67, 54, 0.12);
+            color: #ffb3b3;
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(244,67,54,0.3);
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.12);
+            color: #b9f6ca;
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(76,175,80,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗳️ Voter Dashboard</h1>
+            <div class="user-info">
+                <div class="user-badge">Voter ID: <span id="voterId">-</span></div>
+                <div class="user-badge">User: <span id="userName">Guest</span></div>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <div id="messageArea"></div>
+
+        <div class="card">
+            <h2>Available Elections</h2>
+            <div id="electionsContainer" class="loading">
+                <div class="spinner"></div>
+                <p>Loading elections...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        let voterData = null;
+        let votedElections = new Set();
+
+        // Initialize
+        function init() {
+            const stored = localStorage.getItem('voter_session');
+            if (!stored) {
+                window.location.href = 'voter_login.html';
+                return;
+            }
+
+            voterData = JSON.parse(stored);
+            // prefer voter_code if available, otherwise numeric id
+            document.getElementById('voterId').textContent = voterData.voter_code || voterData.voter_id;
+            document.getElementById('userName').textContent = voterData.name || 'Voter';
+
+            loadElections();
+        }
+
+        // Load elections
+        async function loadElections() {
+            try {
+                const response = await fetch(`${API_BASE}/api/elections`);
+                const data = await response.json();
+
+                if (!response.ok) throw new Error(data.message || 'Failed to load elections');
+
+                const elections = data.elections || [];
+                displayElections(elections);
+            } catch (error) {
+                showError(`Error loading elections: ${error.message}`);
+            }
+        }
+
+        // Display elections
+        function displayElections(elections) {
+            const container = document.getElementById('electionsContainer');
+
+            if (elections.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No elections available at this time.</p>';
+                return;
+            }
+
+            let html = '<div class="elections-grid">';
+            // Allow forcing vote buttons on for quick debugging via URL: ?debug_force_vote=1
+            const DEBUG_FORCE_VOTE = new URLSearchParams(window.location.search).get('debug_force_vote') === '1';
+
+            elections.forEach(election => {
+                // determine whether voting should be allowed
+                // status may come from admin input ("OPEN", "pending", etc.) or
+                // be out of date; also consider current time window for auto-opening.
+                // Prefer server-provided `is_open` when present (more reliable)
+                const serverFlag = typeof election.is_open !== 'undefined' ? Boolean(election.is_open) : null;
+                const statusStr = String(election.status || '').trim().toUpperCase();
+                const now = new Date();
+                const start = parseElectionDate(election.start_time);
+                const end = parseElectionDate(election.end_time);
+                const hasValidWindow = start && end && !isNaN(start.getTime()) && !isNaN(end.getTime());
+                const timeOpen = hasValidWindow && now >= start && now <= end;
+                const statusOpen = ['OPEN', 'LIVE', 'ACTIVE'].includes(statusStr);
+                const isOpenLocal = statusOpen || timeOpen;
+                const isOpen = serverFlag === null ? isOpenLocal : serverFlag;
+                const finalIsOpen = DEBUG_FORCE_VOTE ? true : isOpen;
+                const displayStatus = finalIsOpen ? 'OPEN' : (election.status || 'Unknown');
+                const hasVoted = votedElections.has(election.election_id);
+                const statusClass = isOpen ? 'open' : 'closed';
+
+                html += `
+                    <div class="election-item">
+                                <div class="election-info">
+                                    <h3>${escapeHtml(election.title)}</h3>
+                                    <p>Status: <span class="status-badge ${statusClass}">${escapeHtml(displayStatus)}</span></p>
+                                    <p>Election ID: ${election.election_id}</p>
+                                    ${election.start_time ? `<p>Start: ${formatDateTime(election.start_time)}</p>` : ''}
+                                    ${election.end_time ? `<p>End: ${formatDateTime(election.end_time)}</p>` : ''}
+                                    <p style="font-size:11px;color:#666;margin-top:8px;">Debug: startParsed: ${start ? start.toISOString() : 'null'} — endParsed: ${end ? end.toISOString() : 'null'} — timeOpen: ${timeOpen} — statusOpen: ${statusOpen} — isOpen: ${isOpen}</p>
+                                </div>
+                        <div class="election-controls">
+                            ${hasVoted ? `
+                                <button class="btn btn-voted" disabled title="You have already voted">✓ Voted</button>
+                            ` : `
+                                <button class="btn btn-vote" onclick="goToVote(${election.election_id})" ${!finalIsOpen ? 'disabled' : ''} title="${!finalIsOpen ? 'Voting not open yet' : 'Click to vote'}">
+                                    🗳️ Vote
+                                </button>
+                            `}
+                            <button class="btn btn-results" onclick="goToResults(${election.election_id})">
+                                📊 Results
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            container.innerHTML = html;
+
+            // DEBUG: log election objects and computed flags so devtools can show why Vote is disabled
+            try {
+                elections.forEach(e => {
+                    const start = parseElectionDate(e.start_time);
+                    const end = parseElectionDate(e.end_time);
+                    const now = new Date();
+                    const hasValidWindow = start && end && !isNaN(start.getTime()) && !isNaN(end.getTime());
+                    const timeOpen = hasValidWindow && now >= start && now <= end;
+                    const statusStr = String(e.status || '').trim().toUpperCase();
+                    const statusOpen = ['OPEN','LIVE','ACTIVE'].includes(statusStr);
+                    const isOpen = statusOpen || timeOpen;
+                    console.debug('Election debug:', {
+                        election_id: e.election_id,
+                        title: e.title,
+                        raw_status: e.status,
+                        statusStr,
+                        start_time: e.start_time,
+                        parsed_start: start,
+                        end_time: e.end_time,
+                        parsed_end: end,
+                        hasValidWindow,
+                        timeOpen,
+                        statusOpen,
+                        isOpen
+                    });
+                });
+            } catch (dbgErr) {
+                console.warn('Election debug logging failed', dbgErr);
+            }
+
+            // Check which elections the voter has already voted in
+            checkVotedElections(elections);
+        }
+
+        // Check if voter has voted in elections
+        async function checkVotedElections(elections) {
+            for (const election of elections) {
+                try {
+                    const response = await fetch(`${API_BASE}/api/election/${election.election_id}/results`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        // Check if voter's vote is in results (if we had that info)
+                        // For now, we'll check by attempting to vote and checking response
+                    }
+                } catch (error) {
+                    console.log(`Could not check vote status for election ${election.election_id}`);
+                }
+            }
+        }
+
+        // Navigate to vote page
+        function goToVote(electionId) {
+            window.location.href = `vote.html?election_id=${electionId}`;
+        }
+
+        // Navigate to results page
+        function goToResults(electionId) {
+            window.location.href = `result.html?election_id=${electionId}`;
+        }
+
+        // Show message
+        function showError(message) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+        }
+
+        function showSuccess(message) {
+            const area = document.getElementById('messageArea');
+            area.innerHTML = `<div class="success">${escapeHtml(message)}</div>`;
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('voter_session');
+                window.location.href = 'voter_login.html';
+            }
+        }
+
+        // Helpers
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function formatDateTime(dateString) {
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString();
+            } catch {
+                return dateString;
+            }
+        }
+
+        function parseElectionDate(value) {
+            if (!value) return null;
+            const asString = String(value).trim();
+            if (!asString) return null;
+            const date = new Date(asString);
+            if (!isNaN(date.getTime())) {
+                return date;
+            }
+            // fallback: normalize common MySQL datetime formats and allow either dash or slash separators
+            const normalized = asString.replace(/-/g, '/').replace('T', ' ');
+            const fallbackDate = new Date(normalized);
+            return isNaN(fallbackDate.getTime()) ? null : fallbackDate;
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

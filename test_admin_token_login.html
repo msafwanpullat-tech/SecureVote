@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Login Test - Token Auth</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+    <style>
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 4px; }
+        .success { color: #28a745; font-weight: bold; }
+        .error { color: #dc3545; font-weight: bold; }
+        .info { color: #007bff; }
+        .warning { color: #ffc107; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; max-height: 200px; }
+        .status-box { border: 2px solid #ccc; padding: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <main class="landing">
+        <section class="card">
+            <h2>Admin Dashboard - Login Test</h2>
+            <p>Testing token-based authentication system</p>
+            
+            <div class="test-section">
+                <h3>Test Credentials</h3>
+                <p><strong>Email:</strong> admin@test.com</p>
+                <p><strong>Password:</strong> AdminPass123!</p>
+                <p><em>Or use your own admin account if registered</em></p>
+            </div>
+
+            <div class="test-section">
+                <h3>Current Auth Status</h3>
+                <div class="status-box">
+                    <p>Token in localStorage: <span id="token-status" class="warning">Checking...</span></p>
+                    <p>API Auth Status: <span id="api-status" class="warning">Checking...</span></p>
+                </div>
+                <button onclick="checkAuthStatus()">Refresh Status</button>
+            </div>
+
+            <div class="test-section">
+                <h3>Test Login Flow</h3>
+                <button onclick="testLogin()">Login as Test Admin</button>
+                <button onclick="testCheckAuth()">Check Authentication</button>
+                <button onclick="testLogout()">Logout</button>
+                <div id="login-result"></div>
+            </div>
+
+            <div class="test-section">
+                <h3>Next Steps</h3>
+                <p id="next-action">Status: Checking...</p>
+                <button onclick="goToDashboard()">Go to Admin Dashboard</button>
+                <button onclick="goToLogin()">Go to Admin Login</button>
+            </div>
+
+            <div class="test-section">
+                <h3>Debug Info</h3>
+                <button onclick="toggleDebug()">Show Debug Info</button>
+                <pre id="debug-info" style="display:none;"></pre>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let debugOpen = false;
+
+        async function checkAuthStatus() {
+            const tokenEl = document.getElementById('token-status');
+            const apiEl = document.getElementById('api-status');
+            const nextEl = document.getElementById('next-action');
+            
+            // Check token
+            const token = getAdminToken();
+            if (token) {
+                tokenEl.textContent = 'Present ✓';
+                tokenEl.className = 'success';
+            } else {
+                tokenEl.textContent = 'Not found';
+                tokenEl.className = 'error';
+            }
+            
+            // Check API auth
+            const authResult = await apiCall(API_ENDPOINTS.CHECK_ADMIN_AUTH, 'GET');
+            if (authResult.success && authResult.data.authenticated) {
+                apiEl.innerHTML = `Authenticated as <strong>${authResult.data.name}</strong> ✓`;
+                apiEl.className = 'success';
+                nextEl.innerHTML = '<span class="success">✅ You are logged in!</span>';
+            } else {
+                apiEl.textContent = 'Not authenticated';
+                apiEl.className = 'error';
+                nextEl.innerHTML = '<span class="error">❌ You are not logged in</span>';
+            }
+        }
+
+        async function testLogin() {
+            const resultEl = document.getElementById('login-result');
+            resultEl.innerHTML = '<p class="info">Logging in...</p>';
+            
+            const res = await apiCall(API_ENDPOINTS.ADMIN_LOGIN, 'POST', {
+                email: 'admin@test.com',
+                password: 'AdminPass123!'
+            });
+            
+            if (res.success && res.data.token) {
+                saveAdminToken(res.data.token);
+                resultEl.innerHTML = `
+                    <p class="success">✅ Login successful!</p>
+                    <p>Welcome, <strong>${res.data.name}</strong></p>
+                    <pre>${JSON.stringify(res.data, null, 2)}</pre>
+                `;
+                setTimeout(checkAuthStatus, 500);
+            } else {
+                resultEl.innerHTML = `
+                    <p class="error">❌ Login failed</p>
+                    <pre>${JSON.stringify(res.data, null, 2)}</pre>
+                `;
+            }
+        }
+
+        async function testCheckAuth() {
+            const resultEl = document.getElementById('login-result');
+            resultEl.innerHTML = '<p class="info">Checking auth...</p>';
+            
+            const res = await apiCall(API_ENDPOINTS.CHECK_ADMIN_AUTH, 'GET');
+            
+            if (res.success && res.data.authenticated) {
+                resultEl.innerHTML = `
+                    <p class="success">✅ Authenticated!</p>
+                    <p>Auth Method: <strong>${res.data.auth_method}</strong></p>
+                    <pre>${JSON.stringify(res.data, null, 2)}</pre>
+                `;
+            } else {
+                resultEl.innerHTML = `
+                    <p class="error">❌ Not authenticated</p>
+                    <p>Please login first.</p>
+                    <pre>${JSON.stringify(res.data, null, 2)}</pre>
+                `;
+            }
+        }
+
+        async function testLogout() {
+            const resultEl = document.getElementById('login-result');
+            resultEl.innerHTML = '<p class="info">Logging out...</p>';
+            
+            const res = await apiCall(API_ENDPOINTS.ADMIN_LOGOUT, 'POST');
+            clearAdminToken();
+            
+            resultEl.innerHTML = `
+                <p class="success">✅ Logged out</p>
+                <pre>${JSON.stringify(res.data, null, 2)}</pre>
+            `;
+            setTimeout(checkAuthStatus, 500);
+        }
+
+        function toggleDebug() {
+            const debugEl = document.getElementById('debug-info');
+            debugOpen = !debugOpen;
+            if (debugOpen) {
+                const debugInfo = {
+                    token: getAdminToken() ? 'Present' : 'Not found',
+                    api_base: API_BASE_URL,
+                    frontend_origin: window.location.origin,
+                    localStorage: {
+                        admin_email: localStorage.getItem('ovms_admin'),
+                        admin_token: getAdminToken() ? getAdminToken().substring(0, 20) + '...' : null
+                    }
+                };
+                debugEl.textContent = JSON.stringify(debugInfo, null, 2);
+                debugEl.style.display = 'block';
+            } else {
+                debugEl.style.display = 'none';
+            }
+        }
+
+        function goToDashboard() {
+            window.location.href = 'admin_dashboard.html';
+        }
+
+        function goToLogin() {
+            window.location.href = 'admin_login.html';
+        }
+
+        // Check status on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+        });
+    </script>
+</body>
+</html>

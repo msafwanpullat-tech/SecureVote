@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin OTP Verification</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <main class="landing">
+      <section class="card" aria-labelledby="admin-otp-title">
+        <h2 id="admin-otp-title">Admin OTP Verification</h2>
+
+        <p class="form-note" id="sent-info">Checking for OTP...</p>
+        <form id="admin-otp-form" novalidate>
+          <div class="form-field">
+            <label for="admin-otp-input" class="sr-only">Enter OTP</label>
+            <input id="admin-otp-input" name="otp" inputmode="numeric" pattern="\\d{6}" placeholder="Enter 6-digit OTP" required />
+          </div>
+
+          <p class="error" id="admin-otp-error" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Verify OTP</button>
+            <button id="admin-resend-btn" type="button" class="btn btn-secondary">Resend OTP</button>
+          </div>
+        </form>
+
+        <p class="form-note">OTP valid for 10 minutes.</p>
+      </section>
+    </main>
+
+    <script>
+      (function(){
+        var info = document.getElementById('sent-info');
+        var errorEl = document.getElementById('admin-otp-error');
+        var form = document.getElementById('admin-otp-form');
+        var otpInput = document.getElementById('admin-otp-input');
+        var resend = document.getElementById('admin-resend-btn');
+
+        var email = null;
+        var age = null;
+
+        function readEmail(){
+          try{ return localStorage.getItem('ovms_registration_email'); }catch(e){ return null; }
+        }
+
+        function readAge(){
+          try{ return localStorage.getItem('ovms_admin_age'); }catch(e){ return null; }
+        }
+
+        function showPending(){
+          email = readEmail();
+          age = readAge();
+          if(!email){ 
+            info.textContent = 'No admin registration found. Please register again.'; 
+            form.style.display = 'none';
+            resend.style.display = 'none';
+            return; 
+          }
+          info.textContent = 'OTP sent to ' + email + '. Check your email.';
+        }
+
+        showPending();
+
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          errorEl.textContent = '';
+          errorEl.style.color = '#dc3545';  // Reset to red for errors
+          var entered = (otpInput.value || '').trim();
+          
+          if(!entered || entered.length !== 6){
+            errorEl.textContent = 'Please enter a valid 6-digit OTP.';
+            otpInput.focus();
+            return;
+          }
+
+          email = readEmail();
+          age = readAge();
+          
+          if(!email){
+            errorEl.textContent = 'No pending registration. Please register again.';
+            return;
+          }
+
+          verifyAdminOTP(email, entered, age);
+        });
+
+        async function verifyAdminOTP(email, otp, age) {
+          errorEl.textContent = 'Verifying OTP...';
+          console.log('Admin OTP verification:', { email, otp, age });
+          console.log('API endpoint:', API_ENDPOINTS.ADMIN_VERIFY_OTP);
+          
+          const result = await apiCall(API_ENDPOINTS.ADMIN_VERIFY_OTP, 'POST', {
+            email: email,
+            otp: otp,
+            age: parseInt(age) || 0
+          });
+
+          console.log('OTP verification result:', result);
+
+          if (result.success) {
+            errorEl.style.color = '#28a745';
+            errorEl.textContent = 'Registration successful! Redirecting to admin dashboard...';
+            try {
+              localStorage.removeItem('ovms_registration_email');
+              localStorage.removeItem('ovms_admin_age');
+              localStorage.setItem('ovms_admin', email);
+            } catch(_) {}
+            setTimeout(() => {
+              window.location.href = 'admin_dashboard.html';
+            }, 2000);
+          } else {
+            errorEl.style.color = '#dc3545';
+            errorEl.textContent = (result.data && result.data.message) ? result.data.message : 'Invalid OTP. Please try again.';
+            otpInput.focus();
+          }
+        }
+
+        resend.addEventListener('click', async function(){
+          email = readEmail();
+          if(!email){
+            errorEl.textContent = 'No pending registration. Please register again.';
+            return;
+          }
+
+          errorEl.textContent = 'Resending OTP...';
+          errorEl.style.color = '#666';
+          
+          // Call a resend endpoint (we'll use register again with same data)
+          // For now, just show message
+          errorEl.textContent = 'OTP resend not yet implemented. Please try registration again.';
+        });
+      })();
+    </script>
+  </body>
+</html>

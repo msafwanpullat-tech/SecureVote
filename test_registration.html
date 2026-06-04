@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Registration Test</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .box { border: 1px solid #ccc; padding: 20px; margin: 10px 0; }
+        button { padding: 10px 20px; cursor: pointer; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>SecureVote - Registration Test</h1>
+    
+    <div style="background: #fffacd; padding: 15px; margin: 10px 0; border-radius: 5px;">
+        <strong>ℹ️ Instructions:</strong><br>
+        1. Click "Test Backend" to verify server connection<br>
+        2. Register with any email, then watch Backend Terminal for OTP<br>
+        3. Copy the OTP from backend terminal and verify it here<br>
+        4. Use same credentials to test login<br>
+        <br>
+        <strong>Backend Terminal:</strong> Should show logs starting with "========="
+    </div>
+    
+    <div class="box">
+        <h2>Test 1: Backend Connection</h2>
+        <button onclick="testBackend()">Test Backend</button>
+        <pre id="test1-result"></pre>
+    </div>
+
+    <div class="box">
+        <h2>Test 2: Registration API</h2>
+        <label>Email: <input type="email" id="test-email" placeholder="test@gmail.com" value=""></label><br><br>
+        <button onclick="testRegistration()">Test Registration</button>
+        <pre id="test2-result"></pre>
+    </div>
+
+    <div class="box">
+        <h2>Test 3: OTP Verification</h2>
+        <p>First, register an account above, then verify the OTP.</p>
+        <label>Email: <input type="email" id="otp-email" placeholder="same email as above"></label><br>
+        <label>OTP (check terminal/logs): <input type="text" id="otp-code" placeholder="000000"></label><br><br>
+        <button onclick="testOTPVerification()">Verify OTP</button>
+        <pre id="test3-result"></pre>
+    </div>
+
+    <div class="box">
+        <h2>Test 4: Voter Login</h2>
+        <label>Identifier (email or voter code): <input type="text" id="login-email" placeholder="registered email or code"></label><br>
+        <label>Password: <input type="password" id="login-password" placeholder="your password"></label><br><br>
+        <button onclick="testLogin()">Test Login</button>
+        <pre id="test4-result"></pre>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+        
+        async function testBackend() {
+            const result = document.getElementById('test1-result');
+            try {
+                console.log('Testing backend...');
+                const response = await fetch(`${API_BASE_URL}/api/test`);
+                const data = await response.json();
+                result.innerHTML = `<span class="success">✓ SUCCESS</span>\n${JSON.stringify(data, null, 2)}`;
+                console.log('Backend test passed:', data);
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ ERROR: ${e.message}</span>`;
+                console.error('Backend test failed:', e);
+            }
+        }
+
+        async function testRegistration() {
+            const result = document.getElementById('test2-result');
+            const email = document.getElementById('test-email').value;
+            
+            if (!email) {
+                result.innerHTML = '<span class="error">✗ Please enter an email</span>';
+                return;
+            }
+
+            try {
+                console.log('Testing registration with email:', email);
+                console.log('API endpoint:', `${API_BASE_URL}/api/voter/register`);
+                
+                const payload = {
+                    first_name: 'Test',
+                    last_name: 'User',
+                    email: email,
+                    age: 25,
+                    address: '123 Test St',
+                    password: 'Password123!@'
+                };
+                
+                console.log('Payload:', payload);
+                
+                const response = await fetch(`${API_BASE_URL}/api/voter/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                console.log('Response status:', response.status);
+                console.log('Response data:', data);
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ SUCCESS (${response.status})</span>\n${JSON.stringify(data, null, 2)}\n\n<span style="color: blue;">Now check backend terminal for OTP code!</span>`;
+                    console.log('Registration successful:', data);
+                } else {
+                    result.innerHTML = `<span class="error">✗ ERROR (${response.status})</span>\n${JSON.stringify(data, null, 2)}`;
+                    console.error('Registration failed:', data);
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ NETWORK ERROR: ${e.message}</span>`;
+                console.error('Registration test error:', e);
+            }
+        }
+
+        // Auto-test backend on load
+        window.addEventListener('load', () => {
+            console.log('Test page loaded. Ready to test.');
+        });
+
+        async function testOTPVerification() {
+            const result = document.getElementById('test3-result');
+            const email = document.getElementById('otp-email').value;
+            const otp = document.getElementById('otp-code').value;
+            
+            if (!email || !otp) {
+                result.innerHTML = '<span class="error">✗ Please enter email and OTP</span>';
+                return;
+            }
+
+            try {
+                console.log('Testing OTP verification...');
+                const response = await fetch(`${API_BASE_URL}/api/voter/verify-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: email,
+                        otp: otp
+                    })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ SUCCESS (${response.status})</span>\n${JSON.stringify(data, null, 2)}`;
+                    console.log('OTP verification successful:', data);
+                } else {
+                    result.innerHTML = `<span class="error">✗ ERROR (${response.status})</span>\n${JSON.stringify(data, null, 2)}`;
+                    console.error('OTP verification failed:', data);
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ NETWORK ERROR: ${e.message}</span>`;
+                console.error('OTP verification error:', e);
+            }
+        }
+
+        async function testLogin() {
+            const result = document.getElementById('test4-result');
+            const identifier = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!identifier || !password) {
+                result.innerHTML = '<span class="error">✗ Please enter identifier and password</span>';
+                return;
+            }
+
+            try {
+                console.log('Testing voter login...');
+                const response = await fetch(`${API_BASE_URL}/api/voter/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: identifier,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✓ SUCCESS (${response.status})</span>\n${JSON.stringify(data, null, 2)}`;
+                    console.log('Login successful:', data);
+                } else {
+                    result.innerHTML = `<span class="error">✗ ERROR (${response.status})</span>\n${JSON.stringify(data, null, 2)}`;
+                    console.error('Login failed:', data);
+                }
+            } catch (e) {
+                result.innerHTML = `<span class="error">✗ NETWORK ERROR: ${e.message}</span>`;
+                console.error('Login error:', e);
+            }
+        }
+    </script>
+</body>
+</html>

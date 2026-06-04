@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SecureVote - Publish Results</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="config.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .back-link {
+      display: inline-block;
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      margin-top: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50px;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-link:hover {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(14px);
+      transition: all 0.3s ease;
+    }
+
+    .selector-card label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: #c9d4ec;
+    }
+
+    .selector-card select {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #eef2ff;
+      font-size: 1rem;
+      transition: all 0.2s ease-in-out;
+      backdrop-filter: blur(10px);
+    }
+
+    .selector-card select:focus {
+      outline: none;
+      border-color: rgba(102, 126, 234, 0.8);
+      box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+      background: rgba(255,255,255,0.12);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .summary-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-details div {
+      flex: 1;
+      font-size: 1rem;
+    }
+
+    .summary-winner {
+      color: #eef2ff;
+      font-weight: 700;
+    }
+
+    .winner-highlight {
+      background: linear-gradient(135deg, rgba(102,126,234,0.18) 0%, rgba(118,75,162,0.18) 100%);
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(102,126,234,0.25);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .candidates-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .candidate-item {
+      background: rgba(255,255,255,0.06);
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .candidate-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .candidate-photo {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #eee;
+    }
+
+    .candidate-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #eef2ff;
+    }
+
+    .candidate-votes {
+      font-size: 0.9rem;
+      color: #c9d4ec;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: #e0e0e0;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 0.75rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.4s ease;
+    }
+
+    .btn {
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      color: white;
+      box-shadow: 0 8px 20px rgba(102,126,234,0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 25px rgba(102,126,234,0.4);
+    }
+
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #e0e0e0;
+      transform: translateY(-2px);
+    }
+
+    .error-message {
+      color: #dc3545;
+      margin-top: 1rem;
+    }
+
+    .success-message {
+      color: #28a745;
+      margin-top: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .candidates-list {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .summary-details {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>📊 Publish Results</h1>
+    <a href="admin_dashboard.html" class="back-link">← Dashboard</a>
+  </div>
+
+  <div class="container">
+    <div class="selector-card card">
+      <label for="result-election">Select Election</label>
+      <select id="result-election">
+        <option value="">Select Election</option>
+      </select>
+    </div>
+
+    <div id="summary-section" class="summary-card card hidden">
+      <h2 id="summary-title"></h2>
+      <div class="summary-details">
+        <div>Total Votes: <span id="total-votes">0</span></div>
+        <div class="summary-winner">Winner: <span id="winner-name">N/A</span> (<span id="winner-votes">0</span> votes)</div>
+      </div>
+      <p id="action-message" class="error-message" aria-live="polite"></p>
+      <button id="publish-btn" class="btn btn-primary">Publish Results</button>
+    </div>
+
+    <div id="candidates-section" class="candidates-card card hidden">
+      <div class="candidates-list" id="candidates-list"></div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      await checkAdminAuth();
+
+      const electionSelect = document.getElementById('result-election');
+      const summarySection = document.getElementById('summary-section');
+      const candidatesSection = document.getElementById('candidates-section');
+      const summaryTitle = document.getElementById('summary-title');
+      const totalVotesEl = document.getElementById('total-votes');
+      const winnerNameEl = document.getElementById('winner-name');
+      const winnerVotesEl = document.getElementById('winner-votes');
+      const candidatesList = document.getElementById('candidates-list');
+      const publishBtn = document.getElementById('publish-btn');
+      const actionMessage = document.getElementById('action-message');
+
+      // initial load
+      loadElections();
+
+      electionSelect.addEventListener('change', function() {
+        if (this.value) {
+          loadResults(this.value);
+        } else {
+          summarySection.classList.add('hidden');
+          candidatesSection.classList.add('hidden');
+        }
+      });
+
+      publishBtn.addEventListener('click', async function() {
+        const electionId = electionSelect.value;
+        if (!electionId) {
+          actionMessage.textContent = 'Select an election first';
+          return;
+        }
+        await publishResults(electionId);
+      });
+
+      async function loadElections() {
+        const previous = electionSelect.value;
+        const result = await apiCall(API_ENDPOINTS.ELECTIONS, 'GET');
+        if (result.success && result.data && Array.isArray(result.data.elections)) {
+          electionSelect.innerHTML = '<option value="">Select Election</option>';
+          result.data.elections.forEach(election => {
+            const opt = document.createElement('option');
+            opt.value = election.election_id;
+            opt.textContent = `${election.title} (${election.status})`;
+            electionSelect.appendChild(opt);
+          });
+          if (previous) {
+            electionSelect.value = previous;
+          }
+        }
+      }
+
+      async function loadResults(electionId) {
+        const result = await apiCall(`${API_ENDPOINTS.ELECTION}/${electionId}/results`, 'GET');
+        if (result.success && result.data && Array.isArray(result.data.results)) {
+          const election = result.data.election || {};
+          const results = result.data.results;
+
+          summaryTitle.textContent = election.title || 'Election Results';
+          const totalVotes = results.reduce((sum, r) => sum + r.votes, 0);
+          totalVotesEl.textContent = totalVotes;
+
+          // determine winner
+          let winner = results.reduce((best, r) => r.votes > best.votes ? r : best, {votes: -1});
+          winnerNameEl.textContent = winner.name || 'N/A';
+          winnerVotesEl.textContent = winner.votes || 0;
+
+          // adjust publish button state
+          if (election.status === 'published') {
+            publishBtn.disabled = true;
+            actionMessage.className = 'success-message';
+            actionMessage.textContent = 'Results already published';
+          } else {
+            publishBtn.disabled = false;
+            actionMessage.textContent = '';
+          }
+
+          // build candidate cards
+          candidatesList.innerHTML = '';
+          results.forEach(r => {
+            const pct = totalVotes > 0 ? ((r.votes / totalVotes) * 100).toFixed(2) : 0;
+            const card = document.createElement('div');
+            card.className = 'candidate-item' + (r.candidate_id === winner.candidate_id ? ' winner-highlight' : '');
+            card.innerHTML = `
+              <div class="candidate-info">
+                ${r.photo_url ? `<img src="${r.photo_url}" class="candidate-photo" alt="${r.name}">` : ''}
+                <div>
+                  <div class="candidate-name">${r.name}</div>
+                  <div class="candidate-votes">${r.votes} votes (${pct}%)</div>
+                </div>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            `;
+            candidatesList.appendChild(card);
+          });
+
+          summarySection.classList.remove('hidden');
+          candidatesSection.classList.remove('hidden');
+          actionMessage.textContent = '';
+        } else {
+          actionMessage.className = 'error-message';
+          actionMessage.textContent = result.data?.message || 'Unable to load results';
+          summarySection.classList.add('hidden');
+          candidatesSection.classList.add('hidden');
+        }
+      }
+
+      async function publishResults(electionId) {
+        actionMessage.className = 'error-message';
+        actionMessage.textContent = 'Publishing results...';
+        publishBtn.disabled = true;
+
+        const result = await apiCall(`${API_ENDPOINTS.ELECTION}/${electionId}/publish`, 'POST', { election_id: parseInt(electionId) });
+        if (result.success) {
+          actionMessage.className = 'success-message';
+          actionMessage.textContent = 'Results published successfully!';
+          await loadElections();
+          await loadResults(electionId);
+        } else {
+          actionMessage.className = 'error-message';
+          actionMessage.textContent = result.data?.message || 'Failed to publish results';
+        }
+        publishBtn.disabled = false;
+      }
+
+      async function checkAdminAuth() {
+        const ok = await isAdminLoggedIn();
+        if (!ok) {
+          window.location.href = 'admin_login.html';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

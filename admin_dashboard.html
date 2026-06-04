@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Dashboard - SecureVote</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="nav-left site-logo">
+        <div class="site-logo-icon small" aria-hidden="true">
+          <img src="static/images/logo.png" alt="SecureVote logo" class="site-logo-img" />
+        </div>
+        <div class="site-logo-text">SecureVote</div>
+      </div>
+      <div class="nav-right">
+        <a class="btn btn-secondary" id="logout" href="#">Logout</a>
+      </div>
+    </div>
+
+    <div class="page-layout" style="display: flex; gap: 1rem; max-width: 1420px; margin: 0 auto; padding: 1rem;">
+      <aside class="page-sidebar">
+        <nav>
+          <ul class="sidebar-menu">
+            <li><a class="active" href="admin_dashboard.html">Dashboard</a></li>
+            <li><a href="manage_election.html">Manage Elections</a></li>
+            <li><a href="manage_candidates.html">Manage Candidates</a></li>
+            <li><a href="publish_results.html">Publish Results</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <main class="content-area">
+        <!-- Welcome Section -->
+        <section class="panel" style="margin-bottom: 2rem;">
+          <h2>Welcome to Admin Dashboard</h2>
+          <div class="welcome-badge" id="welcome-message">👤 Signed in as admin</div>
+          <p style="color: #999; margin-top: 0.5rem;">System Overview - Monitor your election management system.</p>
+        </section>
+
+        <!-- Stats Grid -->
+        <section class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+          <!-- Total Elections -->
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-label">Total Elections</div>
+            <div class="stat-value" id="total-elections">0</div>
+          </div>
+
+          <!-- Total Candidates -->
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-label">Total Candidates</div>
+            <div class="stat-value" id="total-candidates">0</div>
+          </div>
+
+          <!-- Registered Voters -->
+          <div class="stat-card">
+            <div class="stat-icon">🗳️</div>
+            <div class="stat-label">Registered Voters</div>
+            <div class="stat-value" id="total-voters">0</div>
+          </div>
+
+          <!-- Votes Cast -->
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-label">Votes Cast</div>
+            <div class="stat-value" id="votes-cast">0</div>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="panel">
+          <h2>Quick Actions</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+            <a href="manage_election.html" class="btn btn-primary" style="text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; padding: 1rem;">📋 Manage Elections</a>
+            <a href="manage_candidates.html" class="btn btn-primary" style="text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; padding: 1rem;">👥 Manage Candidates</a>
+            <a href="publish_results.html" class="btn btn-primary" style="text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; padding: 1rem;">📊 Publish Results</a>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      // Logout handler
+      document.getElementById('logout').addEventListener('click', function(e){
+        e.preventDefault();
+        try{ localStorage.removeItem('ovms_admin'); }catch(e){}
+        window.location.href = 'index.html';
+      });
+
+      // Authentication check and initialization
+      (async function(){
+        const isLoggedIn = await isAdminLoggedIn();
+        if(!isLoggedIn){
+          console.log('Admin not logged in, redirecting to login');
+          window.location.href = 'admin_login.html';
+          return;
+        }
+        
+        // Show welcome message
+        try{
+          const admin = localStorage.getItem('ovms_admin');
+          if(admin){
+            document.getElementById('welcome-message').textContent = '👤 Signed in as ' + admin;
+          }
+        }catch(e){
+          console.warn('Error loading welcome message:', e);
+        }
+
+        // Load statistics
+        loadStatistics();
+      })();
+
+      async function loadStatistics(){
+        try{
+          console.log('Loading statistics from:', API_ENDPOINTS.ADMIN_STATISTICS);
+          const response = await apiCall(API_ENDPOINTS.ADMIN_STATISTICS, 'GET');
+          console.log('Statistics response:', response);
+
+          if(response && response.success && response.data){
+            const stats = response.data.statistics || response.data;
+            console.log('Statistics data:', stats);
+
+            // Update stat cards
+            document.getElementById('total-elections').textContent = stats.total_elections || stats.elections_count || 0;
+            document.getElementById('total-candidates').textContent = stats.total_candidates || stats.candidates_count || 0;
+            document.getElementById('total-voters').textContent = stats.total_voters || stats.voters_count || 0;
+            document.getElementById('votes-cast').textContent = stats.total_votes || stats.votes_count || 0;
+          } else {
+            console.warn('Statistics API returned unexpected response', response);
+            // Set default zeros if API fails
+            document.getElementById('total-elections').textContent = '0';
+            document.getElementById('total-candidates').textContent = '0';
+            document.getElementById('total-voters').textContent = '0';
+            document.getElementById('votes-cast').textContent = '0';
+          }
+        } catch(error){
+          console.error('Error loading statistics:', error);
+        }
+      }
+    </script>
+
+    <style>
+      .stat-card {
+        background: linear-gradient(135deg, rgba(29, 161, 242, 0.1), rgba(0, 224, 255, 0.05));
+        border: 1px solid rgba(29, 161, 242, 0.2);
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(29, 161, 242, 0.4);
+        box-shadow: 0 12px 24px rgba(29, 161, 242, 0.15);
+        background: linear-gradient(135deg, rgba(29, 161, 242, 0.15), rgba(0, 224, 255, 0.1));
+      }
+
+      .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .stat-label {
+        color: #999;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.8rem;
+      }
+
+      .stat-value {
+        color: #1DA1F2;
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .welcome-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, rgba(29, 161, 242, 0.15), rgba(0, 224, 255, 0.1));
+        padding: 0.6rem 1.2rem;
+        border-radius: 20px;
+        color: #1DA1F2;
+        font-weight: 600;
+        border: 1px solid rgba(29, 161, 242, 0.3);
+      }
+
+      @media (max-width: 768px) {
+        .stats-grid {
+          grid-template-columns: repeat(2, 1fr) !important;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .stats-grid {
+          grid-template-columns: 1fr !important;
+        }
+
+        .stat-card {
+          padding: 1rem;
+        }
+
+        .stat-icon {
+          font-size: 2rem;
+        }
+
+        .stat-value {
+          font-size: 1.8rem;
+        }
+      }
+    </style>
+  </body>
+</html>
+
+

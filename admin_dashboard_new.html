@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Dashboard - SecureVote</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="nav-left site-logo">
+        <div class="site-logo-icon small" aria-hidden="true">
+          <img src="static/images/logo.png" alt="SecureVote logo" class="site-logo-img" />
+        </div>
+        <div class="site-logo-text">SecureVote</div>
+      </div>
+      <div class="nav-right">
+        <a class="btn btn-secondary" id="logout" href="#">Logout</a>
+      </div>
+    </div>
+
+    <div class="page-layout" style="display: flex; gap: 1rem; max-width: 1420px; margin: 0 auto; padding: 1rem;">
+      <aside class="page-sidebar">
+        <nav>
+          <ul class="sidebar-menu">
+            <li><a class="active" href="admin_dashboard.html">Manage Elections</a></li>
+            <li><a href="manage_candidates.html">Manage Candidates</a></li>
+            <li><a href="publish_results.html">Publish Results</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <main class="content-area">
+        <section class="panel">
+          <h2>Admin Control Panel</h2>
+          <p>Use the sidebar to manage elections, candidates and results.</p>
+
+          <div class="row mt-2">
+            <div class="card"><h3>Active Election</h3><p>OPEN</p></div>
+            <div class="card"><h3>Total Voters</h3><p id="total-voters">Loading...</p></div>
+            <div class="card"><h3>Votes Cast</h3><p id="votes-cast">Loading...</p></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      document.getElementById('logout').addEventListener('click', function(e){
+        e.preventDefault();
+        try{ localStorage.removeItem('ovms_admin'); }catch(e){}
+        window.location.href = 'index.html';
+      });
+
+      setTimeout(function(){
+        document.getElementById('total-voters').textContent = '1,258';
+        document.getElementById('votes-cast').textContent = '732';
+      }, 300);
+    </script>
+  </body>
+</html>

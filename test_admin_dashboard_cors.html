@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard - CORS Test</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="config.js"></script>
+    <style>
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <main class="landing">
+        <section class="card">
+            <h2>Admin Dashboard CORS Test</h2>
+            
+            <div class="test-section">
+                <h3>Test 1: Check if Admin is Logged In</h3>
+                <button onclick="testCheckAuth()">Run Test</button>
+                <div id="result1"></div>
+            </div>
+
+            <div class="test-section">
+                <h3>Test 2: Try Admin Login</h3>
+                <p>Using test account: admin@test.com / AdminPass123!</p>
+                <button onclick="testAdminLogin()">Run Login Test</button>
+                <div id="result2"></div>
+            </div>
+
+            <div class="test-section">
+                <h3>Test 3: Check Auth After Login</h3>
+                <button onclick="testCheckAuthAfterLogin()">Run Check After Login</button>
+                <div id="result3"></div>
+            </div>
+
+            <div class="test-section">
+                <h3>Browser Info</h3>
+                <p>Frontend URL: <strong><span id="frontend-url"></span></strong></p>
+                <p>API Base URL: <strong><span id="api-url"></span></strong></p>
+                <p>Is same origin: <strong id="same-origin"></strong></p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Display browser/network info
+        document.getElementById('frontend-url').textContent = window.location.origin;
+        document.getElementById('api-url').textContent = API_BASE_URL;
+        document.getElementById('same-origin').textContent = (window.location.origin === API_BASE_URL) ? 'Yes' : 'No (Cross-origin)';
+
+        async function testCheckAuth() {
+            const resultDiv = document.getElementById('result1');
+            resultDiv.innerHTML = '<p class="info">Testing...</p>';
+            
+            try {
+                const result = await apiCall(API_ENDPOINTS.CHECK_ADMIN_AUTH, 'GET');
+                
+                if (result.success && result.data.authenticated) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Admin is logged in!</p>
+                        <pre>${JSON.stringify(result.data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Admin is NOT logged in (expected)</p>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                }
+            } catch (e) {
+                resultDiv.innerHTML = `<p class="error">Error: ${e.message}</p>`;
+            }
+        }
+
+        async function testAdminLogin() {
+            const resultDiv = document.getElementById('result2');
+            resultDiv.innerHTML = '<p class="info">Logging in...</p>';
+            
+            try {
+                const result = await apiCall(API_ENDPOINTS.ADMIN_LOGIN, 'POST', {
+                    email: 'admin@test.com',
+                    password: 'AdminPass123!'
+                });
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Login successful!</p>
+                        <pre>${JSON.stringify(result.data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Login failed: ${result.data.message}</p>
+                        <pre>${JSON.stringify(result.data, null, 2)}</pre>
+                    `;
+                }
+            } catch (e) {
+                resultDiv.innerHTML = `<p class="error">Error: ${e.message}</p>`;
+            }
+        }
+
+        async function testCheckAuthAfterLogin() {
+            const resultDiv = document.getElementById('result3');
+            resultDiv.innerHTML = '<p class="info">Checking auth after login...</p>';
+            
+            try {
+                const result = await apiCall(API_ENDPOINTS.CHECK_ADMIN_AUTH, 'GET');
+                
+                if (result.success && result.data.authenticated) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Session is maintained! Admin is authenticated!</p>
+                        <pre>${JSON.stringify(result.data, null, 2)}</pre>
+                        <p class="success"><strong>Dashboard should now work!</strong></p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Session lost after login</p>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                }
+            } catch (e) {
+                resultDiv.innerHTML = `<p class="error">Error: ${e.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

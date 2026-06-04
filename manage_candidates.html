@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SecureVote - Manage Candidates</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="config.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      max-width: 1400px;
+      margin-left: auto;
+      margin-right: auto;
+      width: 100%;
+      padding: 0 20px;
+    }
+
+    .page-header h1 {
+      color: white;
+      font-size: 2.5rem;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .back-btn {
+      background: rgba(255,255,255,0.12);
+      color: #eef2ff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.18);
+      transition: all 0.3s ease;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-btn:hover {
+      background: rgba(255,255,255,0.2);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    }
+
+    .container {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      gap: 20px;
+      flex: 1;
+      padding: 0 20px;
+      min-height: 100vh;
+    }
+
+    .form-section {
+      flex: 0 0 380px;
+      max-width: 380px;
+      width: 100%;
+      margin: 0;
+    }
+
+    .candidates-section {
+      flex: 1;
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+      padding-right: 5px;
+      min-height: 0;
+    }
+
+    /* Form Section */
+    .form-section {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      height: fit-content;
+      position: sticky;
+      top: 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(12px);
+    }
+
+    .form-section h2 {
+      color: #eef2ff;
+      margin-bottom: 25px;
+      font-size: 1.8rem;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+      padding-bottom: 15px;
+    }
+
+    .form-field {
+      margin-bottom: 20px;
+    }
+
+    .form-field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #c9d4ec;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #eef2ff;
+      backdrop-filter: blur(10px);
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-field textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .photo-upload-section {
+      margin-bottom: 20px;
+    }
+
+    .photo-preview {
+      width: 100%;
+      height: 200px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-preview.empty {
+      border: 2px dashed rgba(255,255,255,0.16);
+      color: #c9d4ec;
+      font-size: 0.95rem;
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .file-input-wrapper input[type=file] {
+      position: absolute;
+      left: -9999px;
+    }
+
+    .file-input-label {
+      display: block;
+      padding: 12px 18px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      color: #eef2ff;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .file-input-label:hover {
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(102,126,234,0.5);
+      color: #fff;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 12px 30px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: #eef2ff;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(102,126,234,0.5);
+      color: #fff;
+    }
+
+    .error-message,
+    .success-message {
+      padding: 12px 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-weight: 500;
+      display: none;
+    }
+
+    .error-message {
+      background: rgba(220, 53, 69, 0.12);
+      color: #ffb3b3;
+      border-left: 4px solid rgba(220, 53, 69, 0.45);
+    }
+
+    .success-message {
+      background: rgba(40, 167, 69, 0.14);
+      color: #c8f7d4;
+      border-left: 4px solid rgba(40, 167, 69, 0.55);
+    }
+
+    .error-message.show,
+    .success-message.show {
+      display: block;
+    }
+
+    /* Candidates Section */
+    .candidates-section {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .election-group {
+      background: rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .election-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .election-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #eef2ff;
+    }
+
+    .election-status {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .election-status.open {
+      background: rgba(40, 167, 69, 0.12);
+      color: #c8f7d4;
+    }
+
+    .election-status.pending {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffecb3;
+    }
+
+    .election-status.closed {
+      background: rgba(220, 53, 69, 0.14);
+      color: #ffb3c6;
+    }
+
+    .candidates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .candidate-card {
+      background: rgba(255,255,255,0.06);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.24);
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .candidate-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 45px rgba(102, 126, 234, 0.25);
+    }
+
+    .candidate-photo {
+      width: 100%;
+      height: 180px;
+      background: linear-gradient(135deg, rgba(102,126,234,0.38) 0%, rgba(118,75,162,0.38) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 3rem;
+      overflow: hidden;
+    }
+
+    .candidate-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .candidate-body {
+      padding: 20px;
+      background: rgba(255,255,255,0.04);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .candidate-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #eef2ff;
+      margin-bottom: 8px;
+    }
+
+    .candidate-id {
+      font-size: 0.8rem;
+      color: #b9c5e0;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .candidate-description {
+      color: #c9d4ec;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      max-height: 80px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .candidate-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .candidate-actions button {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-edit {
+      background: rgba(102,126,234,0.18);
+      color: #eef2ff;
+      border: 1px solid rgba(102,126,234,0.4);
+    }
+
+    .btn-edit:hover {
+      background: rgba(102,126,234,0.32);
+      color: white;
+    }
+
+    .btn-delete {
+      background: rgba(220,53,69,0.16);
+      color: #ffccd5;
+      border: 1px solid rgba(220,53,69,0.35);
+    }
+
+    .btn-delete:hover {
+      background: rgba(220,53,69,0.34);
+      color: white;
+    }
+
+    .no-elections {
+      text-align: center;
+      padding: 40px;
+      color: #c9d4ec;
+    }
+
+    .no-elections-icon {
+      font-size: 3rem;
+      margin-bottom: 15px;
+    }
+
+    .no-candidates-message {
+      text-align: center;
+      padding: 30px;
+      color: #c9d4ec;
+      font-style: italic;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .container {
+        grid-template-columns: 350px 1fr;
+        gap: 20px;
+        padding: 0 15px;
+      }
+
+      .page-header {
+        padding: 0 15px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .form-section {
+        position: relative;
+        top: auto;
+      }
+
+      .page-header h1 {
+        font-size: 2rem;
+      }
+
+      .candidates-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .candidates-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .page-header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 0 15px;
+      }
+
+      .page-header h1 {
+        font-size: 1.5rem;
+      }
+
+      body {
+        padding: 15px;
+      }
+
+      .container {
+        padding: 0;
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .page-header h1 {
+        font-size: 1.3rem;
+      }
+
+      .form-section {
+        padding: 20px;
+      }
+
+      .candidates-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .back-btn {
+        padding: 8px 15px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>📋 Manage Candidates</h1>
+    <a class="back-btn" href="admin_dashboard.html">← Back to Dashboard</a>
+  </div>
+
+  <div class="container">
+    <!-- Left: Form Section -->
+    <div class="form-section">
+      <h2>Add New Candidate</h2>
+      
+      <div id="form-message" class="error-message"></div>
+      <div id="success-message" class="success-message"></div>
+
+      <form id="candidate-form" novalidate>
+        <div class="form-field">
+          <label for="election-select">Select Election *</label>
+          <select id="election-select" name="electionId" required>
+            <option value="">-- Choose Election --</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="candidate-name">Candidate Name *</label>
+          <input id="candidate-name" name="name" type="text" placeholder="Enter candidate full name" required />
+        </div>
+
+        <div class="form-field">
+          <label for="party-name">Party Name</label>
+          <input id="party-name" name="party_name" type="text" placeholder="Enter party name" />
+        </div>
+
+        <div class="form-field">
+          <label for="candidate-desc">Bio / Description</label>
+          <textarea id="candidate-desc" name="description" placeholder="Enter candidate biography, qualifications, and platform..."></textarea>
+        </div>
+
+        <div class="photo-upload-section">
+          <label>Candidate Photo</label>
+          <div class="photo-preview empty" id="candidate-photo-preview">
+            📷 No candidate photo selected
+          </div>
+          <div class="file-input-wrapper">
+            <input type="file" id="candidate-photo-input" accept="image/*" />
+            <label for="candidate-photo-input" class="file-input-label">Choose Candidate Photo</label>
+          </div>
+        </div>
+
+        <div class="photo-upload-section">
+          <label>Party Logo</label>
+          <div class="photo-preview empty" id="party-logo-preview">
+            🏳️ No party logo selected
+          </div>
+          <div class="file-input-wrapper">
+            <input type="file" id="party-logo-input" accept="image/*" />
+            <label for="party-logo-input" class="file-input-label">Choose Party Logo</label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">➕ Add Candidate</button>
+          <button type="reset" class="btn btn-secondary">Clear Form</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right: Candidates List Section -->
+    <div class="candidates-section">
+      <div id="candidates-container">
+        <div class="no-elections">
+          <div class="no-elections-icon">🗳️</div>
+          <p>Loading elections...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allElections = [];
+    let selectedElectionId = null;
+    let candidatePhotoFile = null;
+    let partyLogoFile = null;
+
+    (async function() {
+      await checkAdminAuth();
+
+      async function checkAdminAuth() {
+        const isLoggedIn = await isAdminLoggedIn();
+        if (!isLoggedIn) {
+          alert('Please log in as admin first');
+          window.location.href = 'admin_login.html';
+          return;
+        }
+        initializeForm();
+      }
+
+      function initializeForm() {
+        const form = document.getElementById('candidate-form');
+        const electionSelect = document.getElementById('election-select');
+        const nameInput = document.getElementById('candidate-name');
+        const partyInput = document.getElementById('party-name');
+        const descInput = document.getElementById('candidate-desc');
+        const candidatePhotoInput = document.getElementById('candidate-photo-input');
+        const partyLogoInput = document.getElementById('party-logo-input');
+        const candidatePhotoPreview = document.getElementById('candidate-photo-preview');
+        const partyLogoPreview = document.getElementById('party-logo-preview');
+
+        // Load elections
+        loadElections();
+
+        function setupImagePreview(fileInput, previewEl, placeholder) {
+          fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+              const reader = new FileReader();
+              reader.onload = function(event) {
+                previewEl.classList.remove('empty');
+                previewEl.innerHTML = `<img src="${event.target.result}" alt="Preview" />`;
+              };
+              reader.readAsDataURL(file);
+              return file;
+            }
+            previewEl.classList.add('empty');
+            previewEl.innerHTML = placeholder;
+            return null;
+          });
+        }
+
+        candidatePhotoInput.addEventListener('change', function(e) {
+          const file = e.target.files[0];
+          if (file && file.type.startsWith('image/')) {
+            candidatePhotoFile = file;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+              candidatePhotoPreview.classList.remove('empty');
+              candidatePhotoPreview.innerHTML = `<img src="${event.target.result}" alt="Candidate Photo" />`;
+            };
+            reader.readAsDataURL(file);
+          } else {
+            candidatePhotoFile = null;
+            candidatePhotoPreview.classList.add('empty');
+            candidatePhotoPreview.innerHTML = '📷 No candidate photo selected';
+          }
+        });
+
+        partyLogoInput.addEventListener('change', function(e) {
+          const file = e.target.files[0];
+          if (file && file.type.startsWith('image/')) {
+            partyLogoFile = file;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+              partyLogoPreview.classList.remove('empty');
+              partyLogoPreview.innerHTML = `<img src="${event.target.result}" alt="Party Logo" />`;
+            };
+            reader.readAsDataURL(file);
+          } else {
+            partyLogoFile = null;
+            partyLogoPreview.classList.add('empty');
+            partyLogoPreview.innerHTML = '🏳️ No party logo selected';
+          }
+        });
+
+        form.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          hideMessages();
+
+          const electionId = electionSelect.value;
+          const name = nameInput.value.trim();
+          const partyName = partyInput.value.trim();
+          const description = descInput.value.trim();
+
+          if (!electionId || !name) {
+            showError('Please select an election and enter candidate name.');
+            return;
+          }
+
+          await createCandidate({ electionId, name, partyName, description, candidatePhotoFile, partyLogoFile });
+        });
+      }
+
+      async function apiCallMultipart(endpoint, method = 'POST', formData) {
+        const token = window.getAdminToken ? window.getAdminToken() : null;
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const response = await fetch(endpoint, {
+          method,
+          body: formData,
+          credentials: 'include',
+          headers
+        });
+
+        const text = await response.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        return { success: response.ok, status: response.status, data };
+      }
+
+      async function loadElections() {
+        const endpoint = typeof API_ENDPOINTS !== 'undefined' && API_ENDPOINTS.ADMIN_ELECTIONS
+          ? API_ENDPOINTS.ADMIN_ELECTIONS
+          : '/api/admin/elections';
+
+        const result = await apiCall(endpoint, 'GET');
+
+        if (result.status === 401) {
+          window.location.href = 'admin_login.html';
+          return;
+        }
+
+        const electionsData = Array.isArray(result.data)
+          ? result.data
+          : (result.data && result.data.elections) ? result.data.elections : [];
+
+        allElections = electionsData;
+        renderElectionList();
+
+        // fill Select
+        const electionSelect = document.getElementById('election-select');
+        electionSelect.innerHTML = '<option value="">-- Choose Election --</option>';
+        allElections.forEach(election => {
+          const option = document.createElement('option');
+          option.value = election.election_id || election.id || '';
+          const statusText = (election.status || 'pending').toUpperCase();
+          option.textContent = `${election.title || 'Untitled'} (${statusText})`;
+          electionSelect.appendChild(option);
+        });
+      }
+
+      function renderElectionList() {
+        const container = document.getElementById('candidates-container');
+
+        if (!allElections || allElections.length === 0) {
+          container.innerHTML = `
+            <div class="no-elections">
+              <div class="no-elections-icon">🗳️</div>
+              <p>No elections available</p>
+              <p>Create an election first to add candidates</p>
+            </div>
+          `;
+          return;
+        }
+
+        let html = '<div class="elections-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;">';
+        allElections.forEach(election => {
+          const status = (election.status || 'pending').toLowerCase();
+          const statusClass = `election-status ${status}`;
+          const statusText = (election.status || 'PENDING').toUpperCase();
+          html += `
+            <div class="election-card" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.2);padding:20px;cursor:pointer;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="margin:0;font-size:1.2rem;color:#eef2ff;">${election.title || 'Untitled Election'}</h3>
+                <span class="${statusClass}" style="padding:6px 12px;border-radius:20px;font-size:0.76rem;">${statusText}</span>
+              </div>
+              <p style="margin:0 0 8px;color:#c9d4ec;font-size:0.9rem;">Election ID: ${election.election_id || election.id || '-'}</p>
+              <button class="btn btn-secondary" style="width:100%;" data-election-id="${election.election_id || election.id}">View candidates</button>
+            </div>
+          `;
+        });
+        html += '</div>';
+
+        container.innerHTML = html;
+
+        container.querySelectorAll('button[data-election-id]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const electionId = e.currentTarget.getAttribute('data-election-id');
+            const election = allElections.find(el => String(el.election_id || el.id) === String(electionId));
+            openElectionDetails(election);
+          });
+        });
+      }
+
+      async function openElectionDetails(election) {
+        if (!election) return;
+        selectedElectionId = election.election_id || election.id;
+
+        const endpoint = `/api/election/${selectedElectionId}/candidates`;
+        const result = await apiCall(endpoint, 'GET');
+
+        if (!result.success) {
+          showError('Unable to fetch candidates for selected election');
+          return;
+        }
+
+        const candidates = Array.isArray(result.data && result.data.candidates)
+          ? result.data.candidates
+          : [];
+
+        const container = document.getElementById('candidates-container');
+        const electionStatus = (result.data && result.data.election && result.data.election.status) || election.status || 'PENDING';
+
+        let html = `
+          <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div>
+              <h2 style="margin:0;color:#eef2ff;">${election.title || 'Election'}</h2>
+              <small style="color:#c9d4ec;">Status: ${electionStatus.toUpperCase()}</small>
+            </div>
+            <button id="back-to-elections" class="btn btn-secondary" style="height:40px;">← Back to elections</button>
+          </div>
+        `;
+
+        if (!candidates || candidates.length === 0) {
+          html += `
+            <div class="no-candidates-message">No candidates available</div>
+          `;
+          container.innerHTML = html;
+        } else {
+          html += '<div class="candidates-grid">';
+          candidates.forEach(candidate => {
+            const candPhoto = candidate.candidate_photo ? `<img src="${candidate.candidate_photo}" alt="${candidate.name}" />` : '👤';
+            const partyLogo = candidate.party_logo ? `<img src="${candidate.party_logo}" alt="${candidate.party_name || 'Party'}" class="party-logo" />` : '';
+            html += `
+              <div class="candidate-card" id="candidate-${candidate.candidate_id}">
+                <div class="candidate-photo">${candPhoto}</div>
+                <div class="candidate-body">
+                  <div class="candidate-name">${candidate.name || 'Unnamed'}</div>
+                  <div class="candidate-id">ID: ${candidate.candidate_id}</div>
+                  <div style="margin-bottom:8px;">${candidate.party_name || 'No party'}</div>
+                  ${partyLogo ? `<div style="max-height:30px;width:fit-content;margin-bottom:8px;">${partyLogo}</div>` : ''}
+                  <div class="candidate-description">${candidate.description || 'No description provided'}</div>
+                  <div class="candidate-actions">
+                    <button type="button" class="btn-edit" data-id="${candidate.candidate_id}">✏️ Edit</button>
+                    <button type="button" class="btn-delete" data-id="${candidate.candidate_id}">🗑️ Delete</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+          html += '</div>';
+          container.innerHTML = html;
+        }
+
+        document.getElementById('back-to-elections').addEventListener('click', () => {
+          renderElectionList();
+        });
+
+        attachCandidateActions();
+      }
+
+      function attachCandidateActions() {
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+          btn.addEventListener('click', async function() {
+            const candidateId = this.dataset.id;
+            const name = prompt('Enter new candidate name:');
+            if (!name) return;
+            const partyName = prompt('Enter new party name:');
+            const description = prompt('Enter new description:');
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('party_name', partyName || '');
+            formData.append('description', description || '');
+
+            const endpoint = `/api/candidate/${candidateId}`;
+            const result = await apiCallMultipart(endpoint, 'PATCH', formData);
+            if (result.success) {
+              showSuccess('Candidate updated successfully');
+              await openElectionDetails({ election_id: selectedElectionId, title: document.querySelector('.page-header h1')?.textContent || '' });
+            } else {
+              showError('Failed to update candidate');
+            }
+          });
+        });
+
+        document.querySelectorAll('.btn-delete').forEach(btn => {
+          btn.addEventListener('click', async function() {
+            const candidateId = this.dataset.id;
+            if (!confirm('Are you sure you want to delete this candidate?')) return;
+            const endpoint = `/api/candidate/${candidateId}`;
+            const result = await apiCall(endpoint, 'DELETE');
+            if (result.success) {
+              showSuccess('Candidate deleted');
+              openElectionDetails({ election_id: selectedElectionId });
+            } else {
+              showError('Failed to delete candidate');
+            }
+          });
+        });
+      }
+
+      async function createCandidate({ electionId, name, partyName, description, candidatePhotoFile, partyLogoFile }) {
+        showLoading('Adding candidate...');
+        const endpoint = API_ENDPOINTS && API_ENDPOINTS.CREATE_CANDIDATE ? API_ENDPOINTS.CREATE_CANDIDATE : '/api/candidate/create';
+        const formData = new FormData();
+        formData.append('election_id', electionId);
+        formData.append('name', name);
+        formData.append('party_name', partyName || '');
+        formData.append('description', description || '');
+        if (candidatePhotoFile) formData.append('candidate_photo', candidatePhotoFile);
+        if (partyLogoFile) formData.append('party_logo', partyLogoFile);
+
+        const result = await apiCallMultipart(endpoint, 'POST', formData);
+        if (result.success) {
+          showSuccess('Candidate added successfully');
+          document.getElementById('candidate-form').reset();
+          candidatePhotoFile = null;
+          partyLogoFile = null;
+          document.getElementById('candidate-photo-preview').classList.add('empty');
+          document.getElementById('candidate-photo-preview').innerHTML = '📷 No candidate photo selected';
+          document.getElementById('party-logo-preview').classList.add('empty');
+          document.getElementById('party-logo-preview').innerHTML = '🏳️ No party logo selected';
+          await loadElections();
+          if (selectedElectionId) {
+            openElectionDetails(allElections.find(e => String(e.election_id || e.id) === String(selectedElectionId)));
+          }
+        } else {
+          showError((result.data && result.data.message) || 'Failed to add candidate');
+        }
+      }
+
+      function showError(msg) {
+        const errorDiv = document.getElementById('form-message');
+        const successDiv = document.getElementById('success-message');
+        errorDiv.textContent = msg;
+        errorDiv.classList.add('show');
+        successDiv.classList.remove('show');
+      }
+
+      function showSuccess(msg) {
+        const successDiv = document.getElementById('success-message');
+        const errorDiv = document.getElementById('form-message');
+        successDiv.textContent = msg;
+        successDiv.classList.add('show');
+        errorDiv.classList.remove('show');
+      }
+
+      function showLoading(msg) {
+        const errorDiv = document.getElementById('form-message');
+        const successDiv = document.getElementById('success-message');
+        errorDiv.textContent = msg;
+        errorDiv.classList.add('show');
+        successDiv.classList.remove('show');
+      }
+
+      function hideMessages() {
+        document.getElementById('form-message').classList.remove('show');
+        document.getElementById('success-message').classList.remove('show');
+      }
+    })();
+  </script>
+</body>
+</html>
